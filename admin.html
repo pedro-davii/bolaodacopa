@@ -1,0 +1,200 @@
+<!DOCTYPE html> 
+<html lang="pt-BR"> 
+<head> 
+    <meta charset="UTF-8"> 
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"> 
+    <title>Painel do Administrador</title> 
+    <link rel="stylesheet" href="css/style.css"> 
+    <script src="js/theme.js"></script> 
+</head> 
+<body style="display: none;"> 
+    <header> 
+        <div class="site-branding"> 
+            <h1 class="bebas" style="color: #ffffff;">BOLÃO WILL E AMIGOS</h1> 
+        </div> 
+        <div style="display: flex; align-items: center; gap: 12px;"> 
+            <button class="theme-toggle" onclick="toggleDarkMode()" id="btn-theme"></button> 
+            <div class="perfil-row" onclick="location.href='index.html'"> 
+                <span style="font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase;">Sair do Painel</span> 
+            </div> 
+        </div> 
+    </header> 
+    
+    <main style="max-width: 1200px; width: 100%;"> 
+        <div class="tabs" style="padding-bottom: 24px; max-width: 600px; margin: 0 auto;"> 
+            <div class="tabs-inner" style="width: 100%; display: flex;"> 
+                <button class="tab-btn tab-active" id="tab-btn-add" onclick="mudarTab('add')" style="flex: 1;">Novo Jogo</button> 
+                <button class="tab-btn tab-inactive" id="tab-btn-jogos" onclick="mudarTab('jogos')" style="flex: 1;">Jogos</button> 
+                <button class="tab-btn tab-inactive" id="tab-btn-users" onclick="mudarTab('users')" style="flex: 1;">Usuários</button> 
+            </div> 
+        </div> 
+        
+        <div id="sec-add" class="admin-sec" style="display: flex; justify-content: center;"> 
+            <div class="perfil-card" style="max-width: 600px; padding: 40px; border-radius: 24px;"> 
+                <h2 class="bebas texto-gradiente" style="font-size: 2.2rem; margin-bottom: 24px;">CADASTRAR JOGO</h2> 
+                
+                <div style="display: flex; gap: 16px; width: 100%; text-align: left; margin-bottom: 0;"> 
+                    <div class="field" style="flex: 2;"> 
+                        <label>Fase do Torneio</label> 
+                        <select id="jogo-fase" style="width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-family: 'DM Sans', sans-serif;"> 
+                            <option value="1">Rodada 1</option> 
+                            <option value="2">Rodada 2</option> 
+                            <option value="3">Rodada 3</option> 
+                            <option value="16avos">16 Avos de Final</option> 
+                            <option value="oitavas">Oitavas de Final</option> 
+                            <option value="quartas">Quartas de Final</option> 
+                            <option value="semis">Semifinal</option> 
+                            <option value="final">Final</option> 
+                        </select> 
+                    </div> 
+                    <div class="field" style="flex: 1;"> 
+                        <label>Grupo (Se houver)</label> 
+                        <input type="text" id="jogo-grupo" placeholder="A" maxlength="1" style="text-transform: uppercase;"> 
+                    </div> 
+                </div> 
+                
+                <div style="display: flex; gap: 16px; width: 100%; text-align: left;"> 
+                    <div class="field" style="flex: 1;"> 
+                        <label>Data do Jogo</label> 
+                        <input type="date" id="jogo-data"> 
+                    </div> 
+                    <div class="field" style="flex: 1;"> 
+                        <label>Horário</label> 
+                        <input type="time" id="jogo-hora"> 
+                    </div> 
+                </div> 
+                
+                <div style="width: 100%; text-align: left;"> 
+                    <hr style="border: 0; border-top: 1px dashed var(--border); margin: 24px 0;"> 
+                    
+                    <div style="display: flex; gap: 16px;"> 
+                        <div class="field" style="flex: 1;"> 
+                            <label>Time A (Nome)</label> 
+                            <input type="text" id="jogo-timeA" placeholder="Ex: Brasil"> 
+                        </div> 
+                        <div class="field" style="flex: 1;"> 
+                            <label>Bandeira A (URL)</label> 
+                            <input type="text" id="jogo-bandeiraA" placeholder="Ex: https://flagcdn.com/w80/br.png"> 
+                        </div> 
+                    </div> 
+                    
+                    <hr style="border: 0; border-top: 1px dashed var(--border); margin: 24px 0;"> 
+                    
+                    <div style="display: flex; gap: 16px;"> 
+                        <div class="field" style="flex: 1;"> 
+                            <label>Time B (Nome)</label> 
+                            <input type="text" id="jogo-timeB" placeholder="Ex: Sérvia"> 
+                        </div> 
+                        <div class="field" style="flex: 1;"> 
+                            <label>Bandeira B (URL)</label> 
+                            <input type="text" id="jogo-bandeiraB" placeholder="Ex: https://flagcdn.com/w80/rs.png"> 
+                        </div> 
+                    </div> 
+                </div> 
+                
+                <div class="erro-msg" id="erro-admin" style="width: 100%;"></div> 
+                <div class="erro-msg" id="sucesso-admin" style="background: rgba(16, 185, 129, 0.1); border-color: var(--success); color: var(--success); width: 100%;"></div> 
+                
+                <button class="btn-primary" id="btn-inserir" onclick="inserirJogo()" style="margin-top: 16px;">SALVAR JOGO NO BANCO</button> 
+            </div> 
+        </div> 
+        
+        <div id="sec-jogos" class="admin-sec" style="display: none; width: 100%; flex-direction: column;"> 
+            <div class="search-bar" style="background: transparent; border: none; box-shadow: none; padding: 0; gap: 12px; flex-wrap: wrap;"> 
+                <div class="field" style="flex: 1; min-width: 150px; margin: 0;"> 
+                    <select id="filtro-grupo" onchange="filtrarJogos()"> 
+                        <option value="todos">Todos os Grupos</option> 
+                    </select> 
+                </div> 
+                <div class="field" style="flex: 1; min-width: 150px; margin: 0;"> 
+                    <select id="filtro-data" onchange="filtrarJogos()"> 
+                        <option value="todos">Todas as Datas</option> 
+                    </select> 
+                </div> 
+                <div class="field" style="flex: 1; min-width: 150px; margin: 0;"> 
+                    <select id="filtro-status" onchange="filtrarJogos()"> 
+                        <option value="todos">Qualquer Status</option> 
+                        <option value="aberto">Em Aberto</option> 
+                        <option value="encerrado">Encerrados</option> 
+                    </select> 
+                </div> 
+            </div> 
+            <div id="admin-lista-jogos" class="admin-grid"></div> 
+        </div> 
+        
+        <div id="sec-users" class="admin-sec" style="display: none; width: 100%; flex-direction: column;"> 
+            <div class="perfil-pontos-box" style="max-width: 600px; margin: 0 auto 32px; text-align: center;"> 
+                <p style="font-size: 0.95rem; color: var(--muted); font-weight: 600;">Alterar a pontuação atualizará o ranking na mesma hora.</p> 
+            </div> 
+            <div id="admin-lista-usuarios" class="admin-grid"></div> 
+        </div> 
+    </main> 
+    
+    <div class="modal-overlay" id="modal-encerrar"> 
+        <div class="modal-box"> 
+            <h2 class="modal-titulo bebas texto-gradiente" style="font-size: 1.8rem; text-align: center;">ENCERRAR E PONTUAR</h2> 
+            <p class="modal-desc" style="text-align: center;">Informe o placar real final da partida.</p> 
+            
+            <input type="hidden" id="encerrar-id"> 
+            
+            <div style="display: flex; gap: 16px; align-items: center; justify-content: center; margin-bottom: 24px;"> 
+                <div class="field" style="width: 90px; text-align: center;"> 
+                    <label id="lbl-timeA">Time A</label> 
+                    <input type="number" id="real-A" min="0" style="width: 100%; font-size: 1.8rem; text-align: center; border-radius: 12px; font-weight: 700; border: 1px solid var(--border);"> 
+                </div> 
+                <span style="font-weight: bold; font-size: 1.2rem; margin-top: 10px; color: var(--muted);">X</span> 
+                <div class="field" style="width: 90px; text-align: center;"> 
+                    <label id="lbl-timeB">Time B</label> 
+                    <input type="number" id="real-B" min="0" style="width: 100%; font-size: 1.8rem; text-align: center; border-radius: 12px; font-weight: 700; border: 1px solid var(--border);"> 
+                </div> 
+            </div> 
+            
+            <div style="display:flex; flex-direction:column; gap:12px;"> 
+                <button class="btn-primary" id="btn-confirmar-encerrar" onclick="confirmarEncerramento()">DISTRIBUIR PONTOS</button> 
+                <button class="btn-ghost" onclick="fecharModais()">Cancelar</button> 
+            </div> 
+        </div> 
+    </div> 
+    
+    <div class="modal-overlay" id="modal-editar"> 
+        <div class="modal-box" style="max-height: 90vh; overflow-y: auto;"> 
+            <h2 class="modal-titulo bebas texto-gradiente" style="font-size: 1.8rem;">EDITAR JOGO</h2> 
+            <input type="hidden" id="edit-id"> 
+            
+            <div style="display: flex; gap: 12px;"> 
+                <div class="field" style="flex: 2;"> 
+                    <label>Fase</label> 
+                    <select id="edit-fase" style="width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface2); color: var(--text);"> 
+                        <option value="1">Rodada 1</option> 
+                        <option value="2">Rodada 2</option> 
+                        <option value="3">Rodada 3</option> 
+                        <option value="16avos">16 Avos</option> 
+                        <option value="oitavas">Oitavas</option> 
+                        <option value="quartas">Quartas</option> 
+                        <option value="semis">Semifinal</option> 
+                        <option value="final">Final</option> 
+                    </select> 
+                </div> 
+                <div class="field" style="flex: 1;"><label>Grupo</label><input type="text" id="edit-grupo"></div> 
+            </div> 
+            
+            <div style="display: flex; gap: 12px;"> 
+                <div class="field" style="flex: 1;"><label>Data</label><input type="date" id="edit-data"></div> 
+                <div class="field" style="flex: 1;"><label>Hora</label><input type="time" id="edit-hora"></div> 
+            </div> 
+            
+            <div class="field"><label>Time A (Nome)</label><input type="text" id="edit-timeA"></div> 
+            <div class="field"><label>Bandeira A (URL)</label><input type="text" id="edit-bandeiraA"></div> 
+            <div class="field"><label>Time B (Nome)</label><input type="text" id="edit-timeB"></div> 
+            <div class="field"><label>Bandeira B (URL)</label><input type="text" id="edit-bandeiraB" style="margin-bottom: 16px;"></div> 
+            
+            <div style="display:flex; flex-direction:column; gap:12px;"> 
+                <button class="btn-primary" id="btn-confirmar-editar" onclick="confirmarEdicaoJogo()">SALVAR ALTERAÇÕES</button> 
+                <button class="btn-ghost" onclick="fecharModais()">Cancelar</button> 
+            </div> 
+        </div> 
+    </div> 
+    
+    <script type="module" src="js/admin.js"></script> 
+</body> 
+</html>

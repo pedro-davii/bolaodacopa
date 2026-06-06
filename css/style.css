@@ -1,0 +1,798 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+    --accent: #7c3aed;
+    --accent-dark: #5b21b6;
+    --accent-light: #f3e8ff;
+    
+    /* GRADIENTE ROXO */
+    --gradient-accent: linear-gradient(135deg, #b050ff 0%, #7c3aed 50%, #4f46e5 100%);
+    
+    --dark: #fdfbf7;
+    --surface: #ffffff;
+    --surface2: #f3f4f6;
+    --border: #e5e7eb;
+    --text: #111827;
+    --muted: #6b7280;
+    --radius: 16px;
+    --danger: #ef4444;
+    --success: #10b981;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    background-color: var(--dark);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    -webkit-tap-highlight-color: transparent;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 100px;
+    /* Removemos o padding daqui */
+}
+
+/* Essa é a MÁGICA: Adiciona o espaço do cabeçalho fixo APENAS no elemento 
+   que vem imediatamente abaixo dele. Assim o perfil não é afetado, e 
+   as abas/títulos não ficam escondidos! */
+header + * {
+    margin-top: 110px !important;
+}
+
+main { 
+    padding: 0 24px; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 16px; 
+    flex: 1; 
+    width: 100%;
+    max-width: 1200px; 
+    margin: 0 auto; 
+}
+
+h1, h2, .display, .bebas {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 0.04em;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; }
+
+/* ─── CLASSE UTILITÁRIA PARA TEXTOS COM GRADIENTE ─── */
+.texto-gradiente {
+    background: var(--gradient-accent) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    background-clip: text !important;
+    color: transparent !important;
+    display: inline-block;
+}
+
+/* ─── HEADER UNIFICADO (FIXO E COM GRADIENTE) ─── */
+header {
+    background: var(--gradient-accent);
+    padding: 16px 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: nowrap;
+    border-radius: 0 0 24px 24px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 1000;
+    box-shadow: 0 4px 20px rgba(124, 58, 237, 0.15);
+}
+
+header > div:last-child {
+    flex-shrink: 0;
+}
+
+.site-branding { margin: 0; min-width: 0; flex: 1; overflow: hidden; }
+.site-branding h1 {
+    font-size: 1.8rem;
+    color: #ffffff;
+    margin: 0;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.perfil-row {
+    display: flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 8px 12px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: background 0.2s;
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    gap: 6px;
+    white-space: nowrap;
+    max-width: 200px;
+    overflow: hidden;
+}
+
+@media (max-width: 380px) {
+    .perfil-row { max-width: 150px; }
+    .perfil-row .perfil-info-compact { overflow: hidden; }
+    #header-apelido { overflow: hidden; text-overflow: ellipsis; max-width: 70px; display: inline-block; vertical-align: middle; }
+    .site-branding h1 { font-size: 1.4rem; }
+}
+.perfil-row:hover { background: rgba(255, 255, 255, 0.3); }
+.perfil-row .divisor { opacity: 0.5; font-weight: 400; }
+.perfil-row .pontos { color: #fbbf24; font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; transform: translateY(1px); letter-spacing: 0.05em; }
+
+.page-title { margin: 0 0 8px; font-size: 2.4rem; color: var(--text); text-align: center; }
+.page-subtitle { margin: 0; font-size: 0.95rem; color: var(--muted); font-weight: 500; text-align: center; }
+
+/* ─── COMPONENTES E CONTAINER DE JOGOS ─── */
+main { 
+    padding: 0 24px; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 16px; 
+    flex: 1; 
+    width: 100%;
+    max-width: 1200px; /* Limita a largura máxima do conteúdo central */
+    margin: 0 auto; /* Centraliza o main */
+}
+
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.section-title { font-size: 1.6rem; color: var(--text); margin: 0; }
+.refresh-btn {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px; cursor: pointer; color: var(--accent);
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    transition: all 0.2s;
+}
+
+/* ─── GRID E ALINHAMENTO DOS CARDS ─── */
+div#container-jogos, .jogos-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 32px;
+    width: 100%;
+}
+
+main#container-jogos { display: flex; flex-direction: column; justify-content: flex-start; gap: 0; }
+
+/* ─── O NOVO JOGO CARD (MAIS LARGO) ─── */
+.jogo-card {
+    width: 100%;
+    max-width: 560px; /* Aumentado para o card ocupar mais espaço horizontal */
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.04), 0 0 2px rgba(0,0,0,0.1);
+}
+
+.card-header { display: flex; justify-content: flex-start; align-items: center; }
+.hora-tag { font-size: 0.75rem; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+
+.card-body { display: flex; align-items: center; justify-content: space-between; }
+.time-col { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; }
+.bandeira { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); } /* Bandeiras um pouco maiores também */
+.time-nome { font-size: 0.95rem; font-weight: 700; text-align: center; color: var(--text); }
+
+.placar-area { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+.placar-input {
+    width: 56px; height: 56px; background: var(--surface2); border: 1px solid transparent;
+    border-radius: 12px; text-align: center; font-size: 1.6rem; font-family: 'DM Sans', sans-serif; font-weight: 700;
+    color: var(--text); transition: all 0.2s;
+}
+.placar-input:focus { outline: none; border-color: var(--accent); background: #fff; box-shadow: 0 0 0 4px var(--accent-light); }
+.vs { font-size: 1rem; color: var(--muted); font-weight: 700; }
+
+.btn-salvar {
+    width: 100%; padding: 14px; border-radius: 12px; font-weight: 700; font-size: 0.85rem;
+    letter-spacing: 0.05em; text-transform: uppercase; 
+    background: var(--gradient-accent);
+    color: #fff; border: none; cursor: pointer; transition: 0.15s;
+}
+.btn-salvar:active { transform: scale(0.98); opacity: 0.9; }
+.btn-salvar.erro { background: var(--danger); }
+.btn-salvar.salvo { background: var(--success); }
+
+/* ─── TABS JOGOS ─── */
+.tabs { padding: 0 24px 24px; display: flex; justify-content: center; width: 100%; }
+.tabs-inner { display: inline-flex; gap: 4px; background: transparent; padding: 6px; border-radius: 16px; border: 1px solid var(--border); }
+.tab-btn {
+    padding: 10px 24px; border-radius: 10px; border: none; background: transparent;
+    font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 600; color: var(--muted);
+    cursor: pointer; transition: all 0.25s;
+}
+.tab-active { background: #fff; color: var(--accent); box-shadow: 0 2px 6px rgba(0,0,0,0.06); border: 1px solid var(--border); }
+.tab-inactive { color: var(--muted); }
+
+/* ─── CABEÇALHO DO GRUPO ─── */
+.grupo-header { 
+    display: flex; align-items: center; justify-content: center;
+    gap: 16px; padding: 16px 0 24px; width: 100%;
+}
+.grupo-header span { 
+    font-family: 'Bebas Neue', sans-serif; font-size: 2rem; 
+    letter-spacing: 0.08em; color: var(--text); text-transform: uppercase;
+}
+.grupo-header::before, .grupo-header::after {
+    content: ''; flex: 1; max-width: 60px; height: 2px; background: var(--border);
+}
+
+/* ─── STATES ─── */
+.empty-state, .loading-state { width: 100%; text-align: center; padding: 48px 24px; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 10px; }
+.empty-state p, .loading-state span { color: var(--muted); font-size: 0.95rem; font-weight: 500; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { animation: spin 1s linear infinite; }
+
+/* ─── NAVIGATION FLOATING ─── */
+nav {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #ffffff;
+    border: 1px solid var(--border); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
+    border-radius: 100px; padding: 8px 16px; z-index: 50;
+    width: auto; min-width: 320px;
+}
+nav ul { display: flex; justify-content: space-between; align-items: center; list-style: none; padding: 0; margin: 0; width: 100%; }
+nav li { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 8px 20px; border-radius: 20px; transition: all 0.2s; }
+nav li span { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); transition: color 0.2s; }
+nav svg { width: 22px; height: 22px; stroke: var(--muted); transition: all 0.2s; }
+nav li.ativo { background: var(--accent-light); }
+nav li.ativo span { color: var(--accent); }
+nav li.ativo svg { stroke: var(--accent); }
+nav li:hover span { color: var(--accent); }
+nav li:hover svg { stroke: var(--accent); }
+
+/* ─── AUTH PAGE (LOGIN / CADASTRO EM CARD) ─── */
+.auth-page {
+    min-height: calc(100dvh - 100px);
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--dark);
+}
+
+.auth-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 36px 28px 28px;
+    width: 100%;
+    max-width: 380px;
+    box-shadow: 0 8px 32px rgba(124, 58, 237, 0.08), 0 2px 8px rgba(0,0,0,0.06);
+    display: flex;
+    flex-direction: column;
+}
+
+.auth-card-icon {
+    width: 56px;
+    height: 56px;
+    background: var(--accent-light);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+}
+
+.auth-card-icon svg {
+    width: 28px;
+    height: 28px;
+    stroke: var(--accent);
+}
+
+.auth-card .tela-header {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.auth-card .tela-header h1 {
+    font-size: 2.2rem;
+    color: var(--text);
+    margin-bottom: 4px;
+}
+
+.auth-card .tela-header p {
+    font-size: 0.88rem;
+    color: var(--muted);
+    margin: 0;
+}
+
+.auth-card .form-group {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    gap: 0;
+}
+
+.auth-card .field {
+    margin-bottom: 14px;
+}
+
+.auth-card .field label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #374151;
+    letter-spacing: 0.03em;
+    display: block;
+    margin-bottom: 6px;
+}
+
+.auth-card .field input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 0.95rem;
+    width: 100%;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+}
+
+.auth-card .field input:focus {
+    background: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-light);
+    outline: none;
+}
+
+.auth-card .btn-primary {
+    margin-top: 8px;
+}
+
+.auth-card .troca-tela {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 20px;
+}
+
+.auth-card .troca-tela button {
+    background: var(--gradient-accent);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 800;
+    font-size: 0.85rem;
+    cursor: pointer;
+    padding: 0;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+}
+
+/* ─── TELA DE PERFIL (LOGADO), BOTOES E MODAL ─── */
+.tela {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100dvh - 100px);
+    gap: 24px;
+}
+
+.perfil-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 40px 24px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 8px 32px rgba(124, 58, 237, 0.08), 0 2px 8px rgba(0,0,0,0.06);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 16px;
+}
+
+.perfil-avatar-grande {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background: var(--accent-light);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    font-family: 'Bebas Neue', sans-serif;
+    margin-bottom: 8px;
+}
+
+.perfil-nome { font-size: 1.6rem; font-weight: 700; color: var(--text); margin: 0; }
+.perfil-email-texto { font-size: 1rem; color: var(--muted); margin: 0; }
+
+.perfil-pontos-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    width: 100%;
+    margin-top: 12px;
+}
+
+.pontos-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    display: block;
+    margin-bottom: 4px;
+}
+
+.pontos-valor {
+    font-size: 3rem;
+    color: #fbbf24;
+    margin: 0;
+    font-family: 'Bebas Neue', sans-serif;
+}
+
+/* ─── ESTILOS GERAIS DE BOTÕES E ERROS ─── */
+.btn-primary {
+    background: var(--gradient-accent);
+    color: #fff;
+    border: none;
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    width: 100%;
+    transition: filter 0.2s, transform 0.1s;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-family: 'DM Sans', sans-serif;
+}
+
+.btn-primary:hover { filter: brightness(1.15); }
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled { opacity: 0.7; cursor: not-allowed; }
+
+.erro-msg {
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--danger);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 16px;
+    margin-top: 8px;
+    display: none;
+}
+
+#tela-logado .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 480px;
+}
+
+.btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    width: 100%;
+    transition: 0.2s;
+    font-family: 'DM Sans', sans-serif;
+}
+
+.btn-ghost:hover { background: var(--surface2); }
+
+.btn-danger {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+    color: var(--danger);
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    width: 100%;
+    transition: 0.2s;
+    font-family: 'DM Sans', sans-serif;
+}
+
+.btn-danger:hover { background: var(--danger); color: white; }
+
+/* Modal de Excluir Conta */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.6);
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 24px;
+}
+
+.modal-box {
+    background: var(--surface);
+    border-radius: 24px;
+    padding: 24px;
+    width: 100%;
+    max-width: 380px;
+    border: 1px solid var(--border);
+}
+
+.modal-titulo { font-size: 1.2rem; font-weight: 700; color: var(--text); margin: 0 0 12px; }
+.modal-desc { font-size: 0.9rem; color: var(--muted); margin: 0 0 20px; line-height: 1.5; }
+
+.jogo-card.acerto-total {
+    border-color: var(--success);
+    background: rgba(16, 185, 129, 0.06);
+}
+.jogo-card.acerto-total .hora-tag { color: var(--success); }
+.jogo-card.acerto-total .placar-input { 
+    background: #fff; 
+    border-color: var(--success); 
+    color: var(--success); 
+}
+
+/* 1 Ponto (Acertou o Vencedor/Empate) */
+.jogo-card.acerto-parcial {
+    border-color: #f59e0b; /* Amarelo ouro */
+    background: rgba(245, 158, 11, 0.06);
+}
+.jogo-card.acerto-parcial .hora-tag { color: #f59e0b; }
+.jogo-card.acerto-parcial .placar-input { 
+    background: #fff; 
+    border-color: #f59e0b; 
+    color: #f59e0b; 
+}
+
+/* 0 Pontos (Errou Tudo) */
+.jogo-card.erro-total {
+    border-color: var(--danger);
+    background: rgba(239, 68, 68, 0.04);
+}
+.jogo-card.erro-total .hora-tag { color: var(--danger); }
+.jogo-card.erro-total .placar-input { 
+    background: transparent; 
+    border-color: var(--danger); 
+    color: var(--danger); 
+    opacity: 0.8;
+}
+
+/* ─── ESTILOS EXCLUSIVOS DO PAINEL ADMIN ─── */
+.admin-sec .field input,
+.admin-sec .field select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 0.95rem;
+    width: 100%;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+}
+
+.admin-sec .field input:focus,
+.admin-sec .field select:focus {
+    background: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-light);
+    outline: none;
+}
+
+/* Grid para mostrar os cards em duplas no Admin */
+.admin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 24px;
+    width: 100%;
+    justify-content: center;
+}
+
+/* Filtro de pesquisa */
+.search-bar {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto 32px;
+    display: flex;
+    align-items: center;
+}
+
+.search-bar input {
+    width: 100%;
+    padding: 16px 20px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 1rem;
+    font-family: 'DM Sans', sans-serif;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    transition: all 0.2s;
+}
+
+.search-bar input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-light);
+    outline: none;
+}
+
+/* ─── TELA DE RANKING ─── */
+.ranking-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.ranking-item {
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 20px;
+    gap: 16px;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.ranking-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+}
+
+/* Destaque para o próprio utilizador logado */
+.ranking-item.is-me {
+    border: 2px solid var(--accent);
+    background: var(--accent-light);
+}
+
+.posicao-badge {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    color: var(--muted);
+    width: 32px;
+    text-align: center;
+}
+
+.avatar-pequeno {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    color: var(--text);
+}
+
+.ranking-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.ranking-nome {
+    font-weight: 700;
+    color: var(--text);
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+.ranking-pts {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    color: var(--accent);
+    margin: 0;
+}
+
+/* ─── PÓDIO (CORES ESPECIAIS) ─── */
+.ouro .posicao-badge { color: #fbbf24; font-size: 2.2rem; }
+.ouro .avatar-pequeno { background: rgba(251, 191, 36, 0.15); color: #d97706; border: 2px solid #fbbf24; }
+
+.prata .posicao-badge { color: #9ca3af; font-size: 1.8rem; }
+.prata .avatar-pequeno { background: rgba(156, 163, 175, 0.15); color: #4b5563; border: 2px solid #9ca3af; }
+
+.bronze .posicao-badge { color: #d97706; font-size: 1.6rem; }
+.bronze .avatar-pequeno { background: rgba(217, 119, 6, 0.15); color: #92400e; border: 2px solid #d97706; }
+
+/* =========================================
+   TEMA ESCURO (DARK MODE) E ESTATÍSTICAS
+========================================= */
+body.dark-mode {
+    --dark: #0f172a;
+    --surface: #1e293b;
+    --surface2: #334155;
+    --border: #475569;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+}
+
+/* Toggle do Tema Escuro */
+.theme-toggle {
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s;
+}
+.theme-toggle:active { transform: scale(0.8); }
+
+/* Barras de Estatística de Palpites */
+.stats-bar-container { 
+    display: flex; 
+    height: 8px; 
+    border-radius: 4px; 
+    overflow: hidden; 
+    margin: 12px 0; 
+    background: var(--surface2); 
+}
+.stats-bar-a { background: var(--success); transition: width 1s ease-out; }
+.stats-bar-e { background: var(--muted); transition: width 1s ease-out; }
+.stats-bar-b { background: var(--danger); transition: width 1s ease-out; }
+
+.palpite-item { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center;
+    padding: 14px 16px; 
+    border-bottom: 1px solid var(--border); 
+}
+.palpite-item:last-child { border-bottom: none; }
+
+/* =========================================
+   AJUSTES PARA MOBILE (RANKING)
+========================================= */
+@media (max-width: 480px) {
+    .ranking-item > div:first-child {
+        padding: 12px 10px !important;
+        gap: 8px !important;
+    }
+    .posicao-badge {
+        font-size: 1.2rem !important;
+        width: 24px !important;
+    }
+    .avatar-pequeno {
+        width: 36px !important;
+        height: 36px !important;
+        font-size: 1.2rem !important;
+    }
+    .ranking-pts {
+        font-size: 1.4rem !important;
+    }
+}

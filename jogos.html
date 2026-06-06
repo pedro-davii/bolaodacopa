@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jogos - Bolão da Copa</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/theme.js"></script>
+    <style>
+        html, body { overflow-x: hidden; max-width: 100vw; }
+        .tabs-wrapper {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            margin-top: 16px; padding: 0 16px; width: 100%; max-width: 600px;
+            margin-left: auto; margin-right: auto; margin-bottom: 12px; box-sizing: border-box; 
+        }
+        .tabs-scroll-area {
+            overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch;
+            scrollbar-width: none; scroll-behavior: smooth; scroll-snap-type: x mandatory; 
+            flex: 1 1 0; min-width: 0; 
+            -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+            mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+        }
+        .tabs-scroll-area::-webkit-scrollbar { display: none; }
+        .tabs-inner { display: inline-flex; gap: 8px; padding: 4px 10%; }
+        .tab-btn { scroll-snap-align: center; }
+        .nav-arrow {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 50%;
+            width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+            color: var(--accent); cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            flex-shrink: 0; transition: all 0.2s;
+        }
+        .nav-arrow:active { transform: scale(0.90); }
+        @media (max-width: 400px) {
+            .nav-arrow { display: none; }
+            .tabs-scroll-area {
+                -webkit-mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+                mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="site-branding">
+        <h1 class="bebas">Bolão Will e Amigos</h1>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 12px;">
+        <button class="theme-toggle" onclick="toggleDarkMode()" id="btn-theme"></button>
+        <div class="perfil-row" id="header-link-perfil" onclick="location.href='perfil.html'">
+            <div class="perfil-info-compact">
+                <span id="header-apelido">Visitante</span>
+                <span class="divisor">|</span>
+                <span id="header-pontos" class="pontos">— pts</span>
+            </div>
+        </div>
+    </div>
+</header>
+
+<div class="tabs-wrapper">
+    <button class="nav-arrow" onclick="scrollTabs(-1)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    </button>
+    
+    <div class="tabs-scroll-area" id="tabs-scroll">
+        <div class="tabs-inner">
+            <button class="tab-btn tab-active" data-fase="1" onclick="selecionarFase('1')">Rodada 1</button>
+            <button class="tab-btn tab-inactive" data-fase="2" onclick="selecionarFase('2')">Rodada 2</button>
+            <button class="tab-btn tab-inactive" data-fase="3" onclick="selecionarFase('3')">Rodada 3</button>
+            <button class="tab-btn tab-inactive" data-fase="16avos" onclick="selecionarFase('16avos')">16 Avos</button>
+            <button class="tab-btn tab-inactive" data-fase="oitavas" onclick="selecionarFase('oitavas')">Oitavas</button>
+            <button class="tab-btn tab-inactive" data-fase="quartas" onclick="selecionarFase('quartas')">Quartas</button>
+            <button class="tab-btn tab-inactive" data-fase="semis" onclick="selecionarFase('semis')">Semis</button>
+            <button class="tab-btn tab-inactive" data-fase="final" onclick="selecionarFase('final')">Final</button>
+        </div>
+    </div>
+
+    <button class="nav-arrow" onclick="scrollTabs(1)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+    </button>
+</div>
+
+<div style="max-width: 800px; margin: 0 auto 16px; padding: 0 16px; width: 100%; box-sizing: border-box;">
+    <div style="display: flex; justify-content: flex-end; margin-bottom: 8px;">
+        <button onclick="toggleFiltros()" style="background: var(--surface); border: 1px solid var(--border); border-radius: 100px; padding: 8px 16px; display: flex; align-items: center; gap: 8px; font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 0.85rem; color: var(--text); cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.04); transition: background 0.2s;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+            Filtros
+        </button>
+    </div>
+    
+    <div id="painel-filtros" style="display: none; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); gap: 12px; flex-direction: column;">
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <div class="field" style="flex: 1; min-width: 120px; margin: 0;">
+                <select id="filtro-grupo" onchange="aplicarFiltrosUI()" style="width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-family: 'DM Sans', sans-serif; outline: none;">
+                    <option value="todos">Todos os Grupos</option>
+                </select>
+            </div>
+            <div class="field" style="flex: 1; min-width: 120px; margin: 0;">
+                <select id="filtro-data" onchange="aplicarFiltrosUI()" style="width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-family: 'DM Sans', sans-serif; outline: none;">
+                    <option value="todos">Todas as Datas</option>
+                </select>
+            </div>
+        </div>
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text); font-size: 0.9rem; font-weight: bold; margin-top: 4px;">
+            <input type="checkbox" id="toggle-encerrados" onchange="aplicarFiltrosUI()" style="width: 18px; height: 18px; accent-color: var(--accent);">
+            Ocultar jogos já finalizados
+        </label>
+    </div>
+</div>
+
+<main id="container-jogos" style="padding-top: 0;"></main>
+
+<nav>
+    <ul>
+        <li class="nav-item" onclick="location.href='index.html'">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>Início</span>
+        </li>
+        <li class="nav-item ativo">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+            <span>Jogos</span>
+        </li>
+        <li class="nav-item" onclick="location.href='ranking.html'">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            <span>Ranking</span>
+        </li>
+    </ul>
+</nav>
+
+<script type="module" src="js/jogos.js"></script>
+</body>
+</html>

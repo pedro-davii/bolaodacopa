@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Perfil - Bolão da Copa</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/theme.js"></script>
+</head>
+<body>
+    <header>
+        <div class="site-branding">
+            <h1 class="bebas">Bolão Will e Amigos</h1>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <button class="theme-toggle" onclick="toggleDarkMode()" id="btn-theme"></button>
+        </div>
+    </header>
+
+    <div id="tela-login" class="tela auth-page" style="display:none;">
+        <div class="auth-card">
+            <div class="auth-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div class="tela-header">
+                <h1 class="bebas">Entrar</h1>
+                <p>Acesse sua conta do bolão</p>
+            </div>
+            <div class="form-group">
+                <div class="field">
+                    <label>E-mail</label>
+                    <input type="email" id="login-email" placeholder="seu@email.com" autocomplete="email">
+                </div>
+                <div class="field">
+                    <label>Senha</label>
+                    <input type="password" id="login-senha" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter') fazerLogin()">
+                </div>
+                <div class="erro-msg" id="erro-login"></div>
+                <button class="btn-primary" id="btn-login" onclick="fazerLogin()">Entrar</button>
+            </div>
+            <div class="troca-tela">
+                Ainda não tem conta? <button onclick="irParaCadastro()">Criar agora</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="tela-cadastro" class="tela auth-page" style="display:none;">
+        <div class="auth-card">
+            <div class="auth-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+            </div>
+            <div class="tela-header">
+                <h1 class="bebas">Criar Conta</h1>
+                <p>Junte-se ao bolão dos amigos</p>
+            </div>
+            <div class="form-group">
+                <div class="field"><label>Apelido</label><input type="text" id="cadastro-apelido" placeholder="Como quer ser chamado?" autocomplete="nickname" maxlength="20"></div>
+                <div class="field"><label>E-mail</label><input type="email" id="cadastro-email" placeholder="seu@email.com" autocomplete="email"></div>
+                <div class="field"><label>Senha</label><input type="password" id="cadastro-senha" placeholder="Mínimo 6 caracteres" autocomplete="new-password"></div>
+                <div class="field"><label>Confirmar Senha</label><input type="password" id="cadastro-confirma" placeholder="Repita a senha" autocomplete="new-password" onkeydown="if(event.key==='Enter') fazerCadastro()"></div>
+                <div class="erro-msg" id="erro-cadastro"></div>
+                <button class="btn-primary" id="btn-cadastro" onclick="fazerCadastro()">Criar Conta</button>
+            </div>
+            <div class="troca-tela">
+                Já tem conta? <button onclick="irParaLogin()">Entrar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="tela-logado" class="tela" style="display:none;">
+        <div class="tela-header">
+            <h1 class="bebas">Meu Perfil</h1>
+            <p>Gerencie sua conta</p>
+        </div>
+        <div class="perfil-card">
+            <div class="perfil-avatar-grande" id="perfil-inicial">?</div>
+            <div>
+                <p class="perfil-nome" id="perfil-apelido">—</p>
+                <p class="perfil-email-texto" id="perfil-email">—</p>
+            </div>
+            <div class="perfil-pontos-box">
+                <span class="pontos-label">Pontos no bolão</span>
+                <span class="pontos-valor display">0</span>
+            </div>
+        </div>
+        <div class="form-group" style="background: transparent; border: none; box-shadow: none; padding: 0;">
+            <button class="btn-ghost" onclick="fazerLogout()">Sair da conta</button>
+            <button class="btn-danger" onclick="excluirConta()">Excluir minha conta</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-excluir" style="display: none;">
+        <div class="modal-box">
+            <p class="modal-titulo">Excluir conta</p>
+            <p class="modal-desc">Essa ação é <strong>irreversível</strong>. Todos os seus palpites e pontos serão perdidos. Digite sua senha para confirmar.</p>
+            <div class="field"><label>Senha</label><input type="password" id="excluir-senha" placeholder="••••••••" onkeydown="if(event.key==='Enter') confirmarExclusao()"></div>
+            <div class="erro-msg" id="erro-excluir"></div>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+                <button class="btn-primary" id="btn-confirmar-excluir" style="background: var(--danger); box-shadow: none;" onclick="confirmarExclusao()">Excluir permanentemente</button>
+                <button class="btn-ghost" onclick="cancelarExclusao()" style="border-color: var(--border); color: var(--text);">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <nav>
+        <ul>
+            <li class="nav-item" onclick="location.href='index.html'">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span>Início</span>
+            </li>
+            <li class="nav-item" onclick="location.href='jogos.html'">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                <span>Jogos</span>
+            </li>
+            <li class="nav-item" onclick="location.href='ranking.html'">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                <span>Ranking</span>
+            </li>
+        </ul>
+    </nav>
+
+    <script type="module" src="js/perfil.js"></script>
+</body>
+</html>
