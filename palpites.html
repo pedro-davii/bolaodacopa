@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Palpites - Bolão da Copa</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/theme.js"></script>
+    <style>
+        .filter-dropdown { position: relative; width: 100%; }
+        .filter-summary { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 0.95rem; color: var(--text); user-select: none; transition: all 0.2s; list-style: none; }
+        .filter-summary::-webkit-details-marker { display: none; }
+        .filter-summary:hover { border-color: var(--primary); }
+        .filter-dropdown[open] .filter-summary { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        .filter-dropdown[open] .chevron { transform: rotate(180deg); }
+        .filter-content { position: absolute; top: calc(100% + 8px); left: 0; right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; max-height: 320px; overflow-y: auto; z-index: 999; padding: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; transform-origin: top center; }
+        [data-theme="dark"] .filter-content { box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        .filter-content::-webkit-scrollbar { width: 6px; }
+        .filter-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        .chk-label { display: flex; align-items: center; gap: 10px; padding: 8px; cursor: pointer; border-radius: 8px; transition: 0.2s; margin-bottom: 2px; }
+        .chk-label:hover { background: rgba(0,0,0,0.05); }
+        [data-theme="dark"] .chk-label:hover { background: rgba(255,255,255,0.05); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="site-branding">
+            <h1 class="bebas">Bolão Will e Amigos</h1>
+        </div>
+        
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <button class="theme-toggle" onclick="toggleDarkMode()" id="btn-theme"></button>
+            <div class="perfil-row" id="header-link-perfil" onclick="location.href='perfil.html'">
+                <div class="perfil-info-compact">
+                    <span id="header-apelido">Visitante</span>
+                    <span class="divisor">|</span>
+                    <span id="header-pontos" class="pontos">— pts</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main style="max-width: 1200px; width: 100%; margin: 0 auto;">
+        <div class="section-header" style="justify-content: center; position: relative; padding: 12px 0 24px;">
+            <h2 class="section-title bebas texto-gradiente" style="font-size: 2.4rem; letter-spacing: 0.08em; text-transform: uppercase;">Palpites da Galera</h2>
+        </div>
+
+        <div style="max-width: 800px; margin: 0 auto 24px auto; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); display: flex; gap: 20px; flex-wrap: wrap;">
+            
+            <div class="field" style="flex: 1; min-width: 280px; margin: 0;">
+                <label style="font-size: 0.85rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; display: block;">Filtrar por Jogo</label>
+                <details class="filter-dropdown">
+                    <summary class="filter-summary">
+                        <span id="lbl-jogos-sel">Carregando...</span>
+                        <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.3s;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </summary>
+                    <div class="filter-content">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
+                            <span style="font-size: 0.8rem; font-weight: bold; color: var(--muted);">Ações:</span>
+                            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin:0;">
+                                <input type="checkbox" id="chk-todos-jogos" checked onchange="toggleTodosJogos(this.checked)" style="width:16px; height:16px; accent-color:var(--primary); cursor:pointer;">
+                                <span style="font-size:0.8rem; font-weight:bold; color:var(--text); text-transform:uppercase;">Todos</span>
+                            </label>
+                        </div>
+                        <div id="lista-filtros-jogos">
+                            <span style="font-size: 0.85rem; color: var(--muted);">Buscando no banco...</span>
+                        </div>
+                    </div>
+                </details>
+            </div>
+            
+            <div class="field" style="flex: 1; min-width: 280px; margin: 0;">
+                <label style="font-size: 0.85rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; display: block;">Filtrar por Participante</label>
+                <details class="filter-dropdown">
+                    <summary class="filter-summary">
+                        <span id="lbl-users-sel">Carregando...</span>
+                        <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.3s;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </summary>
+                    <div class="filter-content">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
+                            <span style="font-size: 0.8rem; font-weight: bold; color: var(--muted);">Ações:</span>
+                            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin:0;">
+                                <input type="checkbox" id="chk-todos-users" checked onchange="toggleTodosUsuarios(this.checked)" style="width:16px; height:16px; accent-color:var(--primary); cursor:pointer;">
+                                <span style="font-size:0.8rem; font-weight:bold; color:var(--text); text-transform:uppercase;">Todos</span>
+                            </label>
+                        </div>
+                        <div id="lista-filtros-usuarios">
+                            <span style="font-size: 0.85rem; color: var(--muted);">Buscando no banco...</span>
+                        </div>
+                    </div>
+                </details>
+            </div>
+
+        </div>
+
+        <div id="lista-palpites-geral" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 560px)); justify-content: center; gap: 24px; padding-bottom: 32px; width: 100%;">
+            <div class="loading-state" style="grid-column: 1/-1;">
+                <svg class="spinner" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg>
+                <span>Buscando palpites no banco...</span>
+            </div>
+        </div>
+    </main>
+
+    <nav>
+        <ul>
+            <li class="nav-item" onclick="location.href='index.html'">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span>Início</span>
+            </li>
+            <li class="nav-item" onclick="location.href='jogos.html'">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                <span>Jogos</span>
+            </li>
+            <li class="nav-item ativo" onclick="location.href='palpites.html'">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                <span>Palpites</span>
+            </li>
+            <li class="nav-item" onclick="location.href='ranking.html'">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                <span>Ranking</span>
+            </li>
+        </ul>
+    </nav>
+
+    <script type="module" src="js/palpites.js"></script>
+    <script type="module">
+        import { iniciarAuthUI } from "./js/auth-ui.js";
+        iniciarAuthUI();
+    </script>
+    <script>
+        document.addEventListener('click', function(event) {
+            document.querySelectorAll('details.filter-dropdown').forEach(detail => {
+                if (detail.hasAttribute('open') && !detail.contains(event.target)) {
+                    detail.removeAttribute('open');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

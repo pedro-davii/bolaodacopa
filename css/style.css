@@ -796,3 +796,103 @@ body.dark-mode {
         font-size: 1.4rem !important;
     }
 }
+
+/* =========================================
+   ANIMAÇÕES E TRANSIÇÕES FLUIDAS (UX)
+========================================= */
+
+/* 1. Animação de Fade + Slide para cima (Usada nos Cards) */
+@keyframes slideUpFade {
+    0% {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 2. Animação de Fade In Suave (Usada na Página Base) */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* 3. Animação Pop-in (Usada em Modais e Dropdowns) */
+@keyframes popIn {
+    0% { opacity: 0; transform: scale(0.95); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+/* --- APLICAÇÃO DAS ANIMAÇÕES --- */
+
+/* Faz o conteúdo principal da página surgir suavemente */
+main, .auth-card, .perfil-card {
+    animation: fadeIn 0.4s ease-out;
+}
+
+/* Aplica o Slide Up nos Cards de Jogos e Itens do Ranking */
+.jogo-card, .ranking-item {
+    opacity: 0; /* Começa invisível */
+    animation: slideUpFade 0.5s ease-out forwards;
+}
+
+/* EFEITO DE CASCATA (Stagger): Faz os primeiros itens aparecerem um por um */
+.jogo-card:nth-child(1), .ranking-item:nth-child(1) { animation-delay: 0.05s; }
+.jogo-card:nth-child(2), .ranking-item:nth-child(2) { animation-delay: 0.10s; }
+.jogo-card:nth-child(3), .ranking-item:nth-child(3) { animation-delay: 0.15s; }
+.jogo-card:nth-child(4), .ranking-item:nth-child(4) { animation-delay: 0.20s; }
+.jogo-card:nth-child(5), .ranking-item:nth-child(5) { animation-delay: 0.25s; }
+.jogo-card:nth-child(6), .ranking-item:nth-child(6) { animation-delay: 0.30s; }
+.jogo-card:nth-child(7), .ranking-item:nth-child(7) { animation-delay: 0.35s; }
+.jogo-card:nth-child(8), .ranking-item:nth-child(8) { animation-delay: 0.40s; }
+.jogo-card:nth-child(n+9), .ranking-item:nth-child(n+9) { animation-delay: 0.45s; }
+
+/* Menus flutuantes (Dropdowns) e Modais surgindo com um "Pop" */
+.filter-content, .modal-box {
+    animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    transform-origin: top center;
+}
+
+/* Suaviza o Hover dos botões da Navbar */
+nav li {
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+nav li:active {
+    transform: scale(0.9); /* Dá um efeitinho de clique afundando */
+}
+
+/* Animação extra nas caixas de input (Placar) ao focar */
+.placar-input {
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes barGrad {
+    0%   { background-position: 0% 100%; }
+    50%  { background-position: 0% 0%; }
+    100% { background-position: 0% 100%; }
+}
+
+@keyframes fireIconPulse {
+    0%   { transform: scale(1)    rotate(-3deg); }
+    100% { transform: scale(1.15) rotate(3deg);  }
+}
+
+.em-chamas {
+    opacity: 1 !important;
+    border-color: rgba(255, 100, 0, 0.35) !important;
+}
+
+.em-chamas .ranking-pts { color: #ff6b00; }
+.em-chamas .avatar-pequeno {
+    border: 2px solid rgba(255, 100, 0, 0.35);
+    background: rgba(255, 80, 0, 0.08);
+    color: #ff6b00;
+}
+
+.jogo-card.unico-cravador {
+    border-color: #fbbf24;
+    background: linear-gradient(135deg, rgba(251,191,36,0.08) 0%, rgba(251,191,36,0.03) 100%);
+    box-shadow: 0 4px 20px rgba(251,191,36,0.2), 0 0 0 1px rgba(251,191,36,0.3);
+}

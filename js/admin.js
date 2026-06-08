@@ -2,9 +2,6 @@ import { auth, db } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";  
 import { collection, addDoc, getDocs, doc, updateDoc, getDoc, deleteDoc, query, orderBy, where, writeBatch } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js"; 
 
-// ==========================================  
-// CONFIGURAÇÃO DE SEGURANÇA (VIA FIRESTORE) 
-// ==========================================  
 onAuthStateChanged(auth, async user => {      
     if (!user) {          
         window.location.href = "index.html";          
@@ -21,15 +18,11 @@ onAuthStateChanged(auth, async user => {
             carregarUsuariosLista();          
         }     
     } catch (error) {         
-        console.error("Erro ao verificar permissões de admin:", error);         
         alert("Acesso Negado! Falha na verificação de segurança.");         
         window.location.href = "index.html";     
     } 
 });
 
-// ==========================================  
-// NAVEGAÇÃO ENTRE ABAS  
-// ==========================================  
 window.mudarTab = function(tabName) {      
     document.querySelectorAll('.admin-sec').forEach(el => el.style.display = 'none');      
     document.querySelectorAll('.tab-btn').forEach(el => el.className = 'tab-btn tab-inactive');           
@@ -54,8 +47,61 @@ function showMensagem(idErro, idSucesso, msg, isSuccess = false) {
     }  
 }
 
+// ==========================================
+// MOTOR DE CÁLCULO DE STREAKS
+// ==========================================
+async function atualizarStreaksGlobais() {
+    try {
+        // Pega apenas jogos encerrados
+        const snapJogos = await getDocs(query(collection(db, "jogos"), where("encerrado", "==", true)));
+        let jogos = [];
+        snapJogos.forEach(d => jogos.push({ id: d.id, ...d.data() }));
+
+        // Ordena do mais recente (último que acabou) para o mais antigo
+        jogos.sort((a, b) => {
+            const dataA = a.timestamp && a.timestamp.toDate ? a.timestamp.toDate() : new Date(`${a.dataIso}T${a.horario}:00-03:00`);
+            const dataB = b.timestamp && b.timestamp.toDate ? b.timestamp.toDate() : new Date(`${b.dataIso}T${b.horario}:00-03:00`);
+            return dataB - dataA;
+        });
+
+        // Pega todos os palpites
+        const snapPalpites = await getDocs(collection(db, "palpites"));
+        let palpitesPorUser = {};
+        snapPalpites.forEach(d => {
+            const p = d.data();
+            if (!palpitesPorUser[p.userId]) palpitesPorUser[p.userId] = {};
+            palpitesPorUser[p.userId][p.jogoId] = p.pontosObtidos;
+        });
+
+        const snapUsers = await getDocs(collection(db, "usuarios"));
+        const batch = writeBatch(db);
+
+        // Calcula o streak para cada utilizador
+        snapUsers.forEach(uDoc => {
+            const uid = uDoc.id;
+            const palpites = palpitesPorUser[uid] || {};
+            let streak = 0;
+
+            for (const jogo of jogos) {
+                const pts = palpites[jogo.id];
+                if (pts === 3) {
+                    streak++;
+                } else {
+                    // Errou o placar, fez apenas 1 ponto, ou nem sequer apostou: a sequência acaba
+                    break; 
+                }
+            }
+            batch.update(uDoc.ref, { streak: streak });
+        });
+
+        await batch.commit();
+    } catch (e) {
+        console.error("Erro ao atualizar o fogo das streaks:", e);
+    }
+}
+
 // ==========================================  
-// ABA 1: ADICIONAR JOGO (Com Timestamp) 
+// JOGOS E ENCERRAMENTOS
 // ==========================================  
 window.inserirJogo = async function () {      
     const dataIso = document.getElementById('jogo-data').value;     
@@ -91,9 +137,6 @@ window.inserirJogo = async function () {
     }  
 };
 
-// ==========================================  
-// ABA 2: GERENCIAR JOGOS  
-// ==========================================  
 async function carregarJogosLista() {      
     const container = document.getElementById('admin-lista-jogos');      
     try {          
@@ -136,14 +179,9 @@ async function carregarJogosLista() {
         const valGrupo = selectGrupo.value;          
         const valData = selectData.value;                   
         selectGrupo.innerHTML = '<option value="todos">Todos os Grupos</option>';          
-        Array.from(gruposSet).sort().forEach(g => {              
-            selectGrupo.innerHTML += `<option value="${g}">Grupo ${g}</option>`;          
-        });                   
+        Array.from(gruposSet).sort().forEach(g => { selectGrupo.innerHTML += `<option value="${g}">Grupo ${g}</option>`; });                   
         selectData.innerHTML = '<option value="todos">Todas as Datas</option>';          
-        Array.from(datasSet).sort().forEach(d => {              
-            const dataFormatada = d.split('-').reverse().join('/');              
-            selectData.innerHTML += `<option value="${d}">${dataFormatada}</option>`;          
-        });                   
+        Array.from(datasSet).sort().forEach(d => { const dataFormatada = d.split('-').reverse().join('/'); selectData.innerHTML += `<option value="${d}">${dataFormatada}</option>`; });                   
         selectGrupo.value = valGrupo || 'todos';          
         selectData.value = valData || 'todos';          
         filtrarJogos();      
@@ -161,17 +199,11 @@ window.filtrarJogos = function() {
         const matchG = (fGrupo === 'todos' || g === fGrupo);          
         const matchD = (fData === 'todos' || d === fData);          
         const matchS = (fStatus === 'todos' || s === fStatus);                   
-        if (matchG && matchD && matchS) {              
-            card.style.display = 'flex';          
-        } else {              
-            card.style.display = 'none';          
-        }      
+        if (matchG && matchD && matchS) card.style.display = 'flex';          
+        else card.style.display = 'none';          
     });  
 };
 
-// ==========================================  
-// ENCERRAMENTOS E EDIÇÃO 
-// ==========================================  
 window.prepararEncerrar = function(id, timeA, timeB) {      
     document.getElementById('encerrar-id').value = id;      
     document.getElementById('lbl-timeA').textContent = timeA;      
@@ -217,11 +249,13 @@ window.confirmarEncerramento = async function() {
                 }              
             }          
         }          
-        await batch.commit();                  
+        await batch.commit(); 
+        await atualizarStreaksGlobais(); // RECALCULA O FOGO AQUI!
+        
         fecharModais();          
         carregarJogosLista();          
         carregarUsuariosLista();          
-        alert("Pontos distribuídos com sucesso e total segurança!");      
+        alert("Pontos distribuídos com sucesso e streaks atualizadas!");      
     } catch (e) {          
         console.error(e); alert("Erro ao pontuar os usuários.");      
     } finally {          
@@ -255,7 +289,9 @@ window.deletarJogoCompleto = async function(jogoId) {
         }                   
         batch.delete(doc(db, "jogos", jogoId));                   
         await batch.commit();         
-        alert("Jogo e palpites relacionados excluídos com sucesso!");          
+        await atualizarStreaksGlobais(); // RECALCULA O FOGO AQUI TAMBÉM!
+
+        alert("Jogo excluído com sucesso e streaks corrigidas!");          
         carregarJogosLista();          
         carregarUsuariosLista();      
     } catch(e) {          
@@ -305,7 +341,7 @@ window.confirmarEdicaoJogo = async function() {
 };
 
 // ==========================================  
-// ABA 3: GERENCIAR USUÁRIOS  
+// USUÁRIOS
 // ==========================================  
 async function carregarUsuariosLista() {      
     const container = document.getElementById('admin-lista-usuarios');      
