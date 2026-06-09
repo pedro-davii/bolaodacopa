@@ -3,6 +3,31 @@ import { db, auth } from "./firebase.js";
 import { collection, getDocs, query, orderBy, doc, setDoc, getDoc, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 
+const skeletonHTML = `
+    <div class="jogo-card skeleton-card">
+        <div class="card-header" style="justify-content: center;">
+            <div class="skeleton skeleton-text" style="width: 150px; height: 14px; margin: 0;"></div>
+        </div>
+        <div class="card-body">
+            <div class="time-col">
+                <div class="skeleton skeleton-avatar" style="width: 56px; height: 56px;"></div>
+                <div class="skeleton skeleton-text" style="width: 70px; height: 12px; margin: 0;"></div>
+            </div>
+            <div class="placar-area">
+                <div class="skeleton skeleton-input" style="width: 56px; height: 56px;"></div>
+                <span class="vs" style="color: transparent;">x</span>
+                <div class="skeleton skeleton-input" style="width: 56px; height: 56px;"></div>
+            </div>
+            <div class="time-col">
+                <div class="skeleton skeleton-avatar" style="width: 56px; height: 56px;"></div>
+                <div class="skeleton skeleton-text" style="width: 70px; height: 12px; margin: 0;"></div>
+            </div>
+        </div>
+        <div class="skeleton skeleton-btn" style="height: 48px; border-radius: 12px; margin-top: 0;"></div>
+        <div class="skeleton skeleton-btn" style="height: 46px; border-radius: 12px; margin-top: 8px; background: transparent; border: 1px solid var(--border);"></div>
+    </div>
+`;
+
 function verificarBloqueio(dataIso, horario) {
     if (!dataIso || !horario) return false;
     const agora = new Date();
@@ -41,18 +66,22 @@ async function fetchJogosDeHoje() {
 
 window.carregarJogos = async function () {
     const container = document.getElementById('container-jogos');
-    container.innerHTML = `
-        <div class="loading-state">
-            <svg class="spinner" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
-                <circle cx="12" cy="12" r="10" stroke-opacity="0.2"/>
-                <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/>
-            </svg>
-            <span>Buscando jogos e palpites...</span>
-        </div>`;
         
     const jogos = await fetchJogosDeHoje();
-    let palpitesUsuario = {};
     
+    // Se não tiver jogo, mostra a mensagem e encerra a função
+    if (jogos.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state fade-in">
+                <p>Nenhum jogo hoje.<br>Veja todos os palpites em <strong style="color:var(--text)">Jogos</strong>.</p>
+            </div>`;
+        return;
+    }
+
+    // Agora que sabemos quantos jogos tem, o skeleton mostra a QUANTIDADE EXATA!
+    container.innerHTML = skeletonHTML.repeat(jogos.length);
+    
+    let palpitesUsuario = {};
     if (auth && auth.currentUser) {
         try {
             const qPalpites = query(collection(db, "palpites"), where("userId", "==", auth.currentUser.uid));
@@ -67,15 +96,7 @@ window.carregarJogos = async function () {
     }
     
     container.innerHTML = '';
-    if (jogos.length === 0) {
-        container.innerHTML = `
-            <div class="empty-state">
-                <p>Nenhum jogo hoje.<br>Veja todos os palpites em <strong style="color:var(--text)">Jogos</strong>.</p>
-            </div>`;
-        return;
-    }
-    
-    jogos.forEach(jogo => {
+    jogos.forEach((jogo, index) => {
         const card = document.createElement('div');
         const palpiteExistente = palpitesUsuario[jogo.id];
         const valA = palpiteExistente ? palpiteExistente.placarA : '';
@@ -84,7 +105,7 @@ window.carregarJogos = async function () {
         let bloqueado = verificarBloqueio(jogo.dataIso, jogo.horario);
         if (jogo.encerrado) bloqueado = true;
         
-        let cardClass = 'jogo-card';
+        let cardClass = 'jogo-card fade-in';
         let headerHtml = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Hoje • ${jogo.horario}`;
         let btnText = bloqueado ? 'TEMPO ESGOTADO' : (palpiteExistente ? 'EDITAR PALPITE' : 'SALVAR PALPITE');
 
@@ -108,6 +129,7 @@ window.carregarJogos = async function () {
         }
         
         card.className = cardClass;
+        card.style.animationDelay = `${index * 0.05}s`; 
         
         const disableAttr = bloqueado ? 'disabled' : '';
         const btnStyle = bloqueado ? 'background: var(--surface2); color: var(--muted); box-shadow: none; cursor: not-allowed;' : '';
@@ -118,7 +140,6 @@ window.carregarJogos = async function () {
             ? 'display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 8px; padding: 12px; border-radius: 12px; background: var(--surface2); border: 1px dashed var(--border); color: var(--muted); cursor: not-allowed; font-weight: bold; font-size: 0.85rem;'
             : 'display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 8px; padding: 12px; border-radius: 12px; background: transparent; border: 1px solid var(--border); color: var(--text); cursor: pointer; font-weight: bold; transition: 0.2s; font-size: 0.85rem;';
             
-        // Ícones Vetorizados em vez de Emojis
         const iconLock = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`;
         const iconChart = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>`;
         
@@ -137,7 +158,7 @@ window.carregarJogos = async function () {
                 </div>
                 <div class="placar-area">
                     <input type="number" id="input-${jogo.id}-A" min="0" class="placar-input" placeholder="0" value="${valA}" ${disableAttr}>
-                    <span class="vs">x</span>
+                    <span class="vs">×</span>
                     <input type="number" id="input-${jogo.id}-B" min="0" class="placar-input" placeholder="0" value="${valB}" ${disableAttr}>
                 </div>
                 <div class="time-col">
@@ -167,7 +188,7 @@ window.salvarPalpite = async function(idJogo) {
 
     const btn = document.getElementById(`btn-${idJogo}`); 
     const originalText = btn.textContent; 
-    btn.textContent = "Salvando..."; 
+    btn.innerHTML = `<svg class="spinner" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:8px;"><circle cx="12" cy="12" r="10" stroke-opacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg> Salvando...`; 
     btn.disabled = true; 
     
     try { 
@@ -184,19 +205,14 @@ window.salvarPalpite = async function(idJogo) {
             atualizadoEm: serverTimestamp() 
         }, { merge: true }); 
         
-        btn.textContent = "Salvo!"; 
-        btn.classList.remove('btn-primary'); 
-        btn.classList.add('btn-success'); 
-        btn.style.backgroundColor = "var(--success)"; 
-        btn.style.color = "#fff"; 
-        btn.style.borderColor = "var(--success)"; 
+        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><polyline points="20 6 9 17 4 12"></polyline></svg> SALVO!`;
+        btn.classList.add('sucesso'); 
         
         setTimeout(() => { 
             btn.textContent = "EDITAR PALPITE"; 
             btn.disabled = false; 
-            btn.classList.remove('btn-success'); 
-            btn.classList.add('btn-ghost'); 
-            btn.style = ""; 
+            btn.classList.remove('sucesso'); 
+            // BUG CORRIGIDO: Removida a linha que transformava o botão em "fantasma" branco
         }, 2000); 
 
     } catch (error) { 
@@ -216,22 +232,17 @@ const HORA_INICIO_COPA = "16:00";
 
 async function carregarPalpitesExtras() {
     if (!auth || !auth.currentUser) return;
-    
     const user = auth.currentUser;
     try {
         const docRef = doc(db, "palpitesExtras", user.uid);
         const docSnap = await getDoc(docRef);
-        
         if (docSnap.exists()) {
             const dados = docSnap.data();
             document.getElementById('palpite-campeao').value = dados.campeao || "";
             document.getElementById('palpite-artilheiro').value = dados.artilheiro || "";
             document.getElementById('palpite-assistente').value = dados.assistente || "";
-            
             const btn = document.getElementById('btn-salvar-extras');
-            if (btn && !btn.disabled) {
-                btn.textContent = "EDITAR PALPITES";
-            }
+            if (btn && !btn.disabled) btn.textContent = "EDITAR PALPITES";
         }
         
         const agora = new Date();
@@ -240,13 +251,10 @@ async function carregarPalpitesExtras() {
         const dia = String(agora.getDate()).padStart(2, '0');
         const hora = String(agora.getHours()).padStart(2, '0');
         const minuto = String(agora.getMinutes()).padStart(2, '0');
-        
         const dataHoraAtual = `${ano}-${mes}-${dia}T${hora}:${minuto}`;
         const dataHoraLimite = `${DATA_INICIO_COPA}T${HORA_INICIO_COPA}`;
         
-        if (dataHoraAtual >= dataHoraLimite) {
-            bloquearPalpitesExtras();
-        }
+        if (dataHoraAtual >= dataHoraLimite) bloquearPalpitesExtras();
     } catch (e) {
         console.error("Erro ao carregar palpites de torneio:", e);
     }
@@ -255,20 +263,13 @@ async function carregarPalpitesExtras() {
 function bloquearPalpitesExtras() {
     ['palpite-campeao', 'palpite-artilheiro', 'palpite-assistente'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) {
-            el.disabled = true;
-            el.style.opacity = "0.6";
-            el.style.cursor = "not-allowed";
-        }
+        if (el) { el.disabled = true; el.style.opacity = "0.6"; el.style.cursor = "not-allowed"; }
     });
     const btn = document.getElementById('btn-salvar-extras');
     if (btn) {
-        btn.disabled = true;
-        btn.textContent = "TEMPO ESGOTADO";
-        btn.style.background = "var(--surface2)";
-        btn.style.color = "var(--muted)";
-        btn.style.boxShadow = "none";
-        btn.style.cursor = "not-allowed";
+        btn.disabled = true; btn.textContent = "TEMPO ESGOTADO";
+        btn.style.background = "var(--surface2)"; btn.style.color = "var(--muted)";
+        btn.style.boxShadow = "none"; btn.style.cursor = "not-allowed";
     }
 }
 
@@ -287,16 +288,14 @@ window.salvarPalpitesExtras = async function() {
     const dataHoraLimite = `${DATA_INICIO_COPA}T${HORA_INICIO_COPA}`;
     
     if (dataHoraAtual >= dataHoraLimite) {
-        btn.textContent = "ESGOTADO!";
-        btn.classList.add('erro');
+        btn.textContent = "ESGOTADO!"; btn.classList.add('erro');
         setTimeout(() => bloquearPalpitesExtras(), 2000);
         return;
     }
 
     const user = auth && auth.currentUser;
     if (!user) {
-        btn.textContent = "FAÇA LOGIN ANTES!";
-        btn.classList.add('erro');
+        btn.textContent = "FAÇA LOGIN ANTES!"; btn.classList.add('erro');
         setTimeout(() => { btn.textContent = textoOriginal; btn.classList.remove('erro'); }, 3000);
         return;
     }
@@ -306,8 +305,7 @@ window.salvarPalpitesExtras = async function() {
     const assistente = document.getElementById('palpite-assistente').value.trim();
 
     if (!campeao && !artilheiro && !assistente) {
-        btn.textContent = "PREENCHA AO MENOS UM!";
-        btn.classList.add('erro');
+        btn.textContent = "PREENCHA AO MENOS UM!"; btn.classList.add('erro');
         setTimeout(() => { btn.textContent = textoOriginal; btn.classList.remove('erro'); }, 2000);
         return;
     }
@@ -317,20 +315,15 @@ window.salvarPalpitesExtras = async function() {
     try {
         const palpiteRef = doc(db, "palpitesExtras", user.uid);
         await setDoc(palpiteRef, {
-            userId: user.uid,
-            campeao: campeao,
-            artilheiro: artilheiro,
-            assistente: assistente,
-            atualizadoEm: new Date().toISOString()
+            userId: user.uid, campeao: campeao, artilheiro: artilheiro, assistente: assistente, atualizadoEm: new Date().toISOString()
         }, { merge: true });
 
-        btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px; vertical-align: middle;"><polyline points="20 6 9 17 4 12"/></svg> Salvo`;
-        btn.classList.add('salvo');
-        setTimeout(() => { btn.textContent = "EDITAR PALPITES"; btn.classList.remove('salvo'); }, 3000);
+        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><polyline points="20 6 9 17 4 12"/></svg> SALVO!`;
+        btn.classList.add('sucesso');
+        setTimeout(() => { btn.textContent = "EDITAR PALPITES"; btn.classList.remove('sucesso'); }, 3000);
     } catch (error) {
         console.error("Erro ao guardar palpites de torneio:", error);
-        btn.textContent = "ERRO!";
-        btn.classList.add('erro');
+        btn.textContent = "ERRO!"; btn.classList.add('erro');
         setTimeout(() => { btn.textContent = textoOriginal; btn.classList.remove('erro'); }, 3000);
     }
 }

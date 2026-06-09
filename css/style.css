@@ -896,3 +896,58 @@ nav li:active {
     background: linear-gradient(135deg, rgba(251,191,36,0.08) 0%, rgba(251,191,36,0.03) 100%);
     box-shadow: 0 4px 20px rgba(251,191,36,0.2), 0 0 0 1px rgba(251,191,36,0.3);
 }
+
+/* =========================================
+   ANIMAÇÕES E SKELETON LOADING
+========================================= */
+
+/* 1. SKELETON LOADING */
+@keyframes pulse-skeleton {
+    0% { opacity: 1; }
+    50% { opacity: 0.4; }
+    100% { opacity: 1; }
+}
+
+.skeleton {
+    background: var(--surface2); /* Usa o cinza atual do seu tema */
+    animation: pulse-skeleton 1.5s infinite ease-in-out;
+    border-radius: 4px;
+}
+
+.skeleton-text { height: 16px; margin: 4px auto; border-radius: 8px; }
+.skeleton-avatar { width: 40px; height: 40px; border-radius: 50%; margin: 0 auto 8px; }
+.skeleton-input { width: 50px; height: 50px; border-radius: 12px; }
+.skeleton-btn { height: 40px; border-radius: 8px; width: 100%; margin-top: 12px; }
+
+.skeleton-card {
+    pointer-events: none; /* Impede cliques no card fantasma */
+    border-color: var(--border);
+}
+
+/* 2. BOTÃO SALVAR (CHECK & SCALE) */
+.btn-salvar {
+    /* Adiciona um efeito bounce suave na transição de tamanho */
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important; 
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.btn-salvar.sucesso {
+    background-color: var(--success) !important; /* Força a cor verde */
+    color: #fff !important;
+    border-color: var(--success) !important;
+    transform: scale(1.05); /* Faz o botão dar um "pulo" */
+}
+
+/* 3. FADE NAS ABAS E CARDS */
+@keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+    opacity: 0; /* Começa invisível para a animação assumir */
+    animation: fadeSlideUp 0.4s ease-out forwards;
+}

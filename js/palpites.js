@@ -2,13 +2,45 @@ import { auth, db } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";  
 import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js"; 
 
+const skeletonHTML = `
+    <div class="jogo-card skeleton-card">
+        <div class="card-header" style="justify-content: center;">
+            <div class="skeleton skeleton-text" style="width: 150px; height: 14px; margin: 0;"></div>
+        </div>
+        <div class="card-body">
+            <div class="time-col">
+                <div class="skeleton skeleton-avatar" style="width: 56px; height: 56px;"></div>
+                <div class="skeleton skeleton-text" style="width: 70px; height: 12px; margin: 0;"></div>
+            </div>
+            <div class="placar-area">
+                <div class="skeleton skeleton-input" style="width: 56px; height: 56px;"></div>
+                <span class="vs" style="color: transparent;">x</span>
+                <div class="skeleton skeleton-input" style="width: 56px; height: 56px;"></div>
+            </div>
+            <div class="time-col">
+                <div class="skeleton skeleton-avatar" style="width: 56px; height: 56px;"></div>
+                <div class="skeleton skeleton-text" style="width: 70px; height: 12px; margin: 0;"></div>
+            </div>
+        </div>
+        <div class="skeleton skeleton-btn" style="height: 48px; border-radius: 12px; margin-top: 0;"></div>
+        <div class="skeleton skeleton-btn" style="height: 46px; border-radius: 12px; margin-top: 8px; background: transparent; border: 1px solid var(--border);"></div>
+    </div>
+`;
+
 let todosUsuarios = {};
 let todosJogos = {};
 let todosPalpites = [];
 
+// Injeta os esqueletos assim que o HTML carregar, evitando o "delay" inicial da tela em branco
+document.addEventListener("DOMContentLoaded", () => {
+    const container = document.getElementById('lista-palpites-geral');
+    if (container) container.innerHTML = skeletonHTML.repeat(6);
+});
+
 onAuthStateChanged(auth, async user => {      
     if (!user) {          
-        window.location.href = "index.html";          
+        alert("Você precisa fazer login para ver os palpites da galera!");
+        window.location.href = "perfil.html";         
         return;     
     }           
     document.body.style.display = "flex";              
@@ -17,11 +49,6 @@ onAuthStateChanged(auth, async user => {
 
 async function carregarDadosPalpites() {
     const container = document.getElementById('lista-palpites-geral');
-    container.innerHTML = `
-        <div class="loading-state" style="grid-column: 1/-1;">
-            <svg class="spinner" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg>
-            <span>Carregando o painel de palpites...</span>
-        </div>`;
     
     try {
         const snapUsers = await getDocs(collection(db, "usuarios"));
@@ -82,7 +109,7 @@ async function carregarDadosPalpites() {
         renderizarGradePalpites();
     } catch (e) {
         console.error("Falha ao processar coleções:", e);
-        container.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;"><p style="color:var(--danger);">Erro crítico ao recuperar dados.</p></div>';
+        container.innerHTML = '<div class="empty-state fade-in" style="grid-column: 1/-1;"><p style="color:var(--danger);">Erro crítico ao recuperar dados.</p></div>';
     }
 }
 
@@ -117,13 +144,12 @@ window.renderizarGradePalpites = function() {
     }
 
     if (jogosSelecionados.length === 0 || usersSelecionados.length === 0) {
-        container.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;"><p>Selecione ao menos um jogo e um participante nos filtros para ver os resultados.</p></div>';
+        container.innerHTML = '<div class="empty-state fade-in" style="grid-column: 1/-1;"><p>Selecione ao menos um jogo e um participante nos filtros para ver os resultados.</p></div>';
         return;
     }
 
     const agora = new Date();
 
-    // Pré-calcula quais jogos tiveram apenas UM cravador (considerando TODOS os palpites, não só os filtrados)
     const cravadoresPorJogo = {};
     todosPalpites.forEach(p => {
         if (p.pontosObtidos === 3) {
@@ -131,7 +157,7 @@ window.renderizarGradePalpites = function() {
             cravadoresPorJogo[p.jogoId].push(p.userId);
         }
     });
-    // Monta um Set com os palpites que são únicos cravadores: chave "jogoId_userId"
+
     const unicosCravadores = new Set();
     Object.entries(cravadoresPorJogo).forEach(([jogoId, userIds]) => {
         if (userIds.length === 1) {
@@ -151,11 +177,11 @@ window.renderizarGradePalpites = function() {
     });
 
     if (palpitesFiltrados.length === 0) {
-        container.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;"><p>Nenhum palpite foi feito para essa combinação de filtros.</p></div>';
+        container.innerHTML = '<div class="empty-state fade-in" style="grid-column: 1/-1;"><p>Nenhum palpite foi feito para essa combinação de filtros.</p></div>';
         return;
     }
 
-    palpitesFiltrados.forEach(p => {
+    palpitesFiltrados.forEach((p, index) => {
         const jogo = todosJogos[p.jogoId];
         const usuario = todosUsuarios[p.userId];
 
@@ -165,10 +191,9 @@ window.renderizarGradePalpites = function() {
         const exibicaoPlacarA = jogoJaComecou ? p.placarA : "?";
         const exibicaoPlacarB = jogoJaComecou ? p.placarB : "?";
 
-        // Verifica se este palpite é o único cravador deste jogo
         const eUnicoCravador = unicosCravadores.has(`${p.jogoId}_${p.userId}`);
         
-        let cardClass = 'jogo-card';
+        let cardClass = 'jogo-card fade-in';
         let headerStatus = '';
 
         if (jogo.encerrado && jogoJaComecou) {
@@ -186,9 +211,8 @@ window.renderizarGradePalpites = function() {
             headerStatus = `<span style="color: var(--accent); font-weight: bold; font-size: 0.75rem;">EM ANDAMENTO</span>`;
         }
 
-        // Se for único cravador, sobrescreve a classe e o status com o estilo dourado
         if (eUnicoCravador) {
-            cardClass = 'jogo-card unico-cravador';
+            cardClass = 'jogo-card unico-cravador fade-in';
             headerStatus = `<span style="color: #b45309; font-weight: bold; font-size: 0.75rem; display:flex; align-items:center; gap:4px;">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="#b45309"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                 ÚNICO CRAVADOR
@@ -197,8 +221,8 @@ window.renderizarGradePalpites = function() {
 
         const card = document.createElement('div');
         card.className = cardClass;
+        card.style.animationDelay = `${index * 0.05}s`; 
 
-        // Cor dos placar-inputs: dourado se único cravador, branco normal se cravou, surface2 se não
         let bgPlacar = 'var(--surface2)';
         if (jogoJaComecou) {
             if (eUnicoCravador) bgPlacar = 'rgba(251,191,36,0.15)';

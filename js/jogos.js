@@ -3,6 +3,31 @@ import { db, auth } from "./firebase.js";
 import { collection, getDocs, query, orderBy, doc, setDoc, getDoc, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 
+const skeletonHTML = `
+    <div class="jogo-card skeleton-card">
+        <div class="card-header" style="justify-content: center;">
+            <div class="skeleton skeleton-text" style="width: 150px; height: 14px; margin: 0;"></div>
+        </div>
+        <div class="card-body">
+            <div class="time-col">
+                <div class="skeleton skeleton-avatar" style="width: 56px; height: 56px;"></div>
+                <div class="skeleton skeleton-text" style="width: 70px; height: 12px; margin: 0;"></div>
+            </div>
+            <div class="placar-area">
+                <div class="skeleton skeleton-input" style="width: 56px; height: 56px;"></div>
+                <span class="vs" style="color: transparent;">x</span>
+                <div class="skeleton skeleton-input" style="width: 56px; height: 56px;"></div>
+            </div>
+            <div class="time-col">
+                <div class="skeleton skeleton-avatar" style="width: 56px; height: 56px;"></div>
+                <div class="skeleton skeleton-text" style="width: 70px; height: 12px; margin: 0;"></div>
+            </div>
+        </div>
+        <div class="skeleton skeleton-btn" style="height: 48px; border-radius: 12px; margin-top: 0;"></div>
+        <div class="skeleton skeleton-btn" style="height: 46px; border-radius: 12px; margin-top: 8px; background: transparent; border: 1px solid var(--border);"></div>
+    </div>
+`;
+
 const RODADAS = {
     '1': { inicio: "2026-06-11", fim: "2026-06-17" },
     '2': { inicio: "2026-06-18", fim: "2026-06-23" },
@@ -11,7 +36,6 @@ const RODADAS = {
 
 let todosJogos = [];
 let faseAtiva = '1';
-
 let filtroGrupo = 'todos';
 let filtroData = 'todos';
 let ocultarEncerrados = false;
@@ -84,12 +108,12 @@ function atualizarOpcoesDeFiltro() {
     const selectGrupo = document.getElementById('filtro-grupo');
     const selectData = document.getElementById('filtro-data');
     
-    selectGrupo.innerHTML = '<option value="todos">Todos os Grupos</option>';
+    selectGrupo.innerHTML = '<option value="todos">Todos Grupos</option>';
     Array.from(gruposSet).sort().forEach(g => {
         selectGrupo.innerHTML += `<option value="${g}">Grupo ${g}</option>`;
     });
     
-    selectData.innerHTML = '<option value="todos">Todas as Datas</option>';
+    selectData.innerHTML = '<option value="todos">Todas Datas</option>';
     Array.from(datasSet).sort().forEach(d => {
         selectData.innerHTML += `<option value="${d}">${formatarData(d)}</option>`;
     });
@@ -119,11 +143,13 @@ async function renderFase() {
 
     if (jogos.length === 0) {
         container.innerHTML = `
-            <div class="empty-state" style="border: none; background: transparent;">
+            <div class="empty-state fade-in" style="border: none; background: transparent;">
                 <p>Nenhum jogo encontrado com estes filtros.</p>
             </div>`;
         return;
     }
+
+    container.innerHTML = '<div class="jogos-grid">' + skeletonHTML.repeat(jogos.length) + '</div>';
 
     let palpitesUsuario = {};
     if (auth && auth.currentUser) {
@@ -143,9 +169,11 @@ async function renderFase() {
     const grupos = Object.keys(porGrupo).sort();
     container.innerHTML = '';
 
+    let globalIndex = 0; 
+
     grupos.forEach(grupo => {
         const header = document.createElement('div');
-        header.className = 'grupo-header';
+        header.className = 'grupo-header fade-in';
         
         const nomeTitulo = grupo === 'Fase Final' ? grupo : `Grupo ${grupo}`;
         header.innerHTML = `<span>${nomeTitulo}</span><div></div>`;
@@ -163,7 +191,7 @@ async function renderFase() {
             let bloqueado = verificarBloqueio(jogo.dataIso, jogo.horario);
             if (jogo.encerrado) bloqueado = true;
 
-            let cardClass = 'jogo-card';
+            let cardClass = 'jogo-card fade-in'; 
             let headerHtml = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${formatarData(jogo.dataIso)} • ${jogo.horario}`;
             let btnText = bloqueado ? 'TEMPO ESGOTADO' : (palpiteExistente ? 'EDITAR PALPITE' : 'SALVAR PALPITE');
 
@@ -187,17 +215,18 @@ async function renderFase() {
             }
 
             card.className = cardClass;
+            card.style.animationDelay = `${globalIndex * 0.05}s`; 
+            globalIndex++;
+
             const disableAttr = bloqueado ? 'disabled' : '';
             const btnStyle = bloqueado ? 'background: var(--surface2); color: var(--muted); box-shadow: none; cursor: not-allowed;' : '';
             const opacityStyle = (bloqueado && !jogo.encerrado) ? 'opacity: 0.6;' : '';
 
-            // Lógica de Trava para o botão "Ver Palpites"
             const btnPalpitesDisable = !bloqueado ? 'disabled' : '';
             const btnPalpitesStyle = !bloqueado 
                 ? 'display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 8px; padding: 12px; border-radius: 12px; background: var(--surface2); border: 1px dashed var(--border); color: var(--muted); cursor: not-allowed; font-weight: bold; font-size: 0.85rem;'
                 : 'display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 8px; padding: 12px; border-radius: 12px; background: transparent; border: 1px solid var(--border); color: var(--text); cursor: pointer; font-weight: bold; transition: 0.2s; font-size: 0.85rem;';
             
-            // Ícones Vetorizados em vez de Emojis
             const iconLock = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`;
             const iconChart = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>`;
 
@@ -281,7 +310,7 @@ window.salvarPalpite = async function(idJogo) {
 
     const btn = document.getElementById(`btn-${idJogo}`); 
     const originalText = btn.textContent; 
-    btn.textContent = "Salvando..."; 
+    btn.innerHTML = `<svg class="spinner" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:8px;"><circle cx="12" cy="12" r="10" stroke-opacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg> Salvando...`; 
     btn.disabled = true; 
     
     try { 
@@ -298,19 +327,14 @@ window.salvarPalpite = async function(idJogo) {
             atualizadoEm: serverTimestamp() 
         }, { merge: true }); 
         
-        btn.textContent = "Salvo!"; 
-        btn.classList.remove('btn-primary'); 
-        btn.classList.add('btn-success'); 
-        btn.style.backgroundColor = "var(--success)"; 
-        btn.style.color = "#fff"; 
-        btn.style.borderColor = "var(--success)"; 
+        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><polyline points="20 6 9 17 4 12"></polyline></svg> SALVO!`;
+        btn.classList.add('sucesso'); 
         
         setTimeout(() => { 
             btn.textContent = "EDITAR PALPITE"; 
             btn.disabled = false; 
-            btn.classList.remove('btn-success'); 
-            btn.classList.add('btn-ghost'); 
-            btn.style = ""; 
+            btn.classList.remove('sucesso'); 
+            // BUG CORRIGIDO: Removida a linha que transformava o botão em "fantasma" branco
         }, 2000); 
 
     } catch (error) { 
@@ -325,9 +349,6 @@ window.salvarPalpite = async function(idJogo) {
     } 
 }
 
-// ========================================== 
-// ESTATÍSTICAS DA GALERA (APENAS PORCENTAGENS)
-// ========================================== 
 window.verEstatisticas = async function(idJogo, timeA, timeB) {
     const divStats = document.getElementById(`stats-${idJogo}`);
     
@@ -400,14 +421,8 @@ window.verEstatisticas = async function(idJogo, timeA, timeB) {
 
 window.onload = () => {
     const container = document.getElementById('container-jogos');
-    container.innerHTML = `
-        <div class="loading-state">
-            <svg class="spinner" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
-                <circle cx="12" cy="12" r="10" stroke-opacity="0.2"/>
-                <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/>
-            </svg>
-            <span>Carregando jogos...</span>
-        </div>`;
+    
+    if (container) container.innerHTML = '<div class="jogos-grid">' + skeletonHTML.repeat(4) + '</div>'; 
 
     iniciarAuthUI();
     
@@ -415,7 +430,7 @@ window.onload = () => {
         todosJogos = await fetchTodosJogos();
         if (todosJogos.length === 0) {
             container.innerHTML = `
-                <div class="empty-state">
+                <div class="empty-state fade-in">
                     <p>Nenhum jogo encontrado. Verifique as chaves do Firebase.</p>
                 </div>`;
             return;
