@@ -2,6 +2,7 @@ import { iniciarAuthUI } from "./auth-ui.js";
 import { db, auth } from "./firebase.js";
 import { collection, getDocs, query, orderBy, doc, setDoc, getDoc, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+import { sincronizarTempoServer, obterDataReal } from "./tempo.js";
 
 const skeletonHTML = `
     <div class="jogo-card skeleton-card">
@@ -30,7 +31,7 @@ const skeletonHTML = `
 
 function verificarBloqueio(dataIso, horario) {
     if (!dataIso || !horario) return false;
-    const agora = new Date();
+    const agora = obterDataReal();
     const ano = agora.getFullYear();
     const mes = String(agora.getMonth() + 1).padStart(2, '0');
     const dia = String(agora.getDate()).padStart(2, '0');
@@ -45,7 +46,7 @@ function verificarBloqueio(dataIso, horario) {
 async function fetchJogosDeHoje() {
     if (!db) return [];
     
-    const agora = new Date();
+    const agora = obterDataReal();
     const ano = agora.getFullYear();
     const mes = String(agora.getMonth() + 1).padStart(2, '0');
     const dia = String(agora.getDate()).padStart(2, '0');
@@ -245,7 +246,7 @@ async function carregarPalpitesExtras() {
             if (btn && !btn.disabled) btn.textContent = "EDITAR PALPITES";
         }
         
-        const agora = new Date();
+        const agora = obterDataReal();
         const ano = agora.getFullYear();
         const mes = String(agora.getMonth() + 1).padStart(2, '0');
         const dia = String(agora.getDate()).padStart(2, '0');
@@ -277,7 +278,7 @@ window.salvarPalpitesExtras = async function() {
     const btn = document.getElementById('btn-salvar-extras');
     const textoOriginal = btn.textContent;
     
-    const agora = new Date();
+    const agora = obterDataReal();
     const ano = agora.getFullYear();
     const mes = String(agora.getMonth() + 1).padStart(2, '0');
     const dia = String(agora.getDate()).padStart(2, '0');
@@ -402,6 +403,5 @@ window.onload = () => {
     iniciarAuthUI();
     onAuthStateChanged(auth, () => {
         carregarJogos();
-        carregarPalpitesExtras();
     });
 };

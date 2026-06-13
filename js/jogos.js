@@ -2,6 +2,7 @@ import { iniciarAuthUI } from "./auth-ui.js";
 import { db, auth } from "./firebase.js";
 import { collection, getDocs, query, orderBy, doc, setDoc, getDoc, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+import { sincronizarTempoServer, obterDataReal } from "./tempo.js";
 
 const skeletonHTML = `
     <div class="jogo-card skeleton-card">
@@ -36,19 +37,18 @@ const RODADAS = {
 
 let todosJogos = [];
 let faseAtiva = '1';
-let filtroGrupo = 'todos';
-let filtroData = 'todos';
+let gruposSelecionados = [];
+let datasSelecionadas = [];
 let ocultarEncerrados = false;
 
 function verificarBloqueio(dataIso, horario) {
     if (!dataIso || !horario) return false;
-    const agora = new Date();
+    const agora = obterDataReal();
     const ano = agora.getFullYear();
     const mes = String(agora.getMonth() + 1).padStart(2, '0');
     const dia = String(agora.getDate()).padStart(2, '0');
     const dataHoje = `${ano}-${mes}-${dia}`;
     const horaAtual = String(agora.getHours()).padStart(2, '0') + ':' + String(agora.getMinutes()).padStart(2, '0');
-
     if (dataIso < dataHoje) return true;
     if (dataIso === dataHoje && horaAtual >= horario) return true;
     return false;
@@ -82,7 +82,7 @@ function jogosDaFase(fase) {
 function agruparPorGrupo(jogos) {
     return jogos.reduce((acc, jogo) => {
         const g = jogo.grupo ? jogo.grupo.trim() : "";
-        const key = g === "" ? "Fase Final" : g; 
+        const key = g === "" ? "Fase Final" : g;
         if (!acc[key]) acc[key] = [];
         acc[key].push(jogo);
         return acc;
@@ -105,38 +105,93 @@ function atualizarOpcoesDeFiltro() {
         datasSet.add(j.dataIso);
     });
     
-    const selectGrupo = document.getElementById('filtro-grupo');
-    const selectData = document.getElementById('filtro-data');
+    const containerGrupos = document.getElementById('lista-filtros-grupos');
+    const containerDatas = document.getElementById('lista-filtros-datas');
     
-    selectGrupo.innerHTML = '<option value="todos">Todos Grupos</option>';
+    let htmlGrupos = '';
     Array.from(gruposSet).sort().forEach(g => {
-        selectGrupo.innerHTML += `<option value="${g}">Grupo ${g}</option>`;
+        htmlGrupos += `
+            <label class="chk-label">
+                <input type="checkbox" class="chk-grupo" value="${g}" checked onchange="aplicarFiltrosUI()" style="width:16px; height:16px; accent-color:var(--accent); cursor:pointer;">
+                <span style="font-size:0.95rem; font-weight:500; color:var(--text);">Grupo ${g}</span>
+            </label>
+        `;
     });
     
-    selectData.innerHTML = '<option value="todos">Todas Datas</option>';
+    if (htmlGrupos === '') htmlGrupos = '<span style="font-size: 0.85rem; color: var(--muted);">Sem grupos nesta fase</span>';
+    containerGrupos.innerHTML = htmlGrupos;
+    
+    let htmlDatas = '';
     Array.from(datasSet).sort().forEach(d => {
-        selectData.innerHTML += `<option value="${d}">${formatarData(d)}</option>`;
+        htmlDatas += `
+            <label class="chk-label">
+                <input type="checkbox" class="chk-data" value="${d}" checked onchange="aplicarFiltrosUI()" style="width:16px; height:16px; accent-color:var(--accent); cursor:pointer;">
+                <span style="font-size:0.95rem; font-weight:500; color:var(--text);">${formatarData(d)}</span>
+            </label>
+        `;
     });
+    
+    containerDatas.innerHTML = htmlDatas;
+    
+    // Reseta visualmente para "Todos" ao mudar de fase
+    const chkTodosGrupos = document.getElementById('chk-todos-grupos');
+    if (chkTodosGrupos) chkTodosGrupos.checked = true;
+    document.getElementById('lbl-grupo-sel').textContent = 'Todos os Grupos';
+    
+    const chkTodosDatas = document.getElementById('chk-todos-datas');
+    if (chkTodosDatas) chkTodosDatas.checked = true;
+    document.getElementById('lbl-data-sel').textContent = 'Todas as Datas';
 }
 
-window.toggleFiltros = function() {
-    const painel = document.getElementById('painel-filtros');
-    painel.style.display = (painel.style.display === 'none') ? 'flex' : 'none';
-};
-
 window.aplicarFiltrosUI = function() {
-    filtroGrupo = document.getElementById('filtro-grupo').value;
-    filtroData = document.getElementById('filtro-data').value;
+    const chkGrupos = document.querySelectorAll('.chk-grupo');
+    const chkDatas = document.querySelectorAll('.chk-data');
+
+    gruposSelecionados = Array.from(chkGrupos).filter(el => el.checked).map(el => el.value);
+    datasSelecionadas = Array.from(chkDatas).filter(el => el.checked).map(el => el.value);
+
+    // Atualiza checkbox "Todos"
+    const chkTodosGrupos = document.getElementById('chk-todos-grupos');
+    if (chkTodosGrupos) chkTodosGrupos.checked = (gruposSelecionados.length === chkGrupos.length && chkGrupos.length > 0);
+
+    const chkTodosDatas = document.getElementById('chk-todos-datas');
+    if (chkTodosDatas) chkTodosDatas.checked = (datasSelecionadas.length === chkDatas.length && chkDatas.length > 0);
+
+    // Atualiza os rótulos
+    const lblGrupos = document.getElementById('lbl-grupo-sel');
+    if (lblGrupos && chkGrupos.length > 0) {
+        lblGrupos.textContent = gruposSelecionados.length === chkGrupos.length ? 'Todos os Grupos' : `${gruposSelecionados.length} Selecionados`;
+    }
+
+    const lblDatas = document.getElementById('lbl-data-sel');
+    if (lblDatas && chkDatas.length > 0) {
+        lblDatas.textContent = datasSelecionadas.length === chkDatas.length ? 'Todas as Datas' : `${datasSelecionadas.length} Selecionadas`;
+    }
+
     ocultarEncerrados = document.getElementById('toggle-encerrados').checked;
     renderFase();
-};
+}
+
+window.toggleTodosGrupos = function(estado) {
+    document.querySelectorAll('.chk-grupo').forEach(cb => cb.checked = estado);
+    aplicarFiltrosUI();
+}
+
+window.toggleTodasDatas = function(estado) {
+    document.querySelectorAll('.chk-data').forEach(cb => cb.checked = estado);
+    aplicarFiltrosUI();
+}
 
 async function renderFase() {
     const container = document.getElementById('container-jogos');
     
     let jogos = jogosDaFase(faseAtiva).filter(j => {
-        const matchGrupo = (filtroGrupo === 'todos' || j.grupo === filtroGrupo);
-        const matchData = (filtroData === 'todos' || j.dataIso === filtroData);
+        const isTodosGrupos = document.getElementById('chk-todos-grupos') ? document.getElementById('chk-todos-grupos').checked : true;
+        const matchGrupo = isTodosGrupos || gruposSelecionados.includes(j.grupo);
+        
+        const isTodasDatas = document.getElementById('chk-todos-datas') ? document.getElementById('chk-todos-datas').checked : true;
+        const matchData = isTodasDatas || datasSelecionadas.includes(j.dataIso);
+        
         const matchEncerrado = (!ocultarEncerrados || !j.encerrado);
         return matchGrupo && matchData && matchEncerrado;
     });
@@ -167,8 +222,8 @@ async function renderFase() {
 
     const porGrupo = agruparPorGrupo(jogos);
     const grupos = Object.keys(porGrupo).sort();
-    container.innerHTML = '';
 
+    container.innerHTML = '';
     let globalIndex = 0; 
 
     grupos.forEach(grupo => {
@@ -192,7 +247,7 @@ async function renderFase() {
             if (jogo.encerrado) bloqueado = true;
 
             let cardClass = 'jogo-card fade-in'; 
-            let headerHtml = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${formatarData(jogo.dataIso)} • ${jogo.horario}`;
+            let headerHtml = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${formatarData(jogo.dataIso)} às ${jogo.horario}`;
             let btnText = bloqueado ? 'TEMPO ESGOTADO' : (palpiteExistente ? 'EDITAR PALPITE' : 'SALVAR PALPITE');
 
             if (jogo.encerrado && palpiteExistente) {
@@ -229,7 +284,6 @@ async function renderFase() {
             
             const iconLock = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`;
             const iconChart = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>`;
-
             const btnPalpitesText = !bloqueado ? `${iconLock} Palpites (Liberados no apito inicial)` : `${iconChart} Ver Palpites`;
 
             card.innerHTML = `
@@ -245,7 +299,7 @@ async function renderFase() {
                     </div>
                     <div class="placar-area">
                         <input type="number" id="input-${jogo.id}-A" min="0" class="placar-input" placeholder="0" value="${valA}" ${disableAttr}>
-                        <span class="vs">×</span>
+                        <span class="vs"> </span>
                         <input type="number" id="input-${jogo.id}-B" min="0" class="placar-input" placeholder="0" value="${valB}" ${disableAttr}>
                     </div>
                     <div class="time-col">
@@ -279,75 +333,74 @@ window.scrollTabs = function(direction) {
     const scrollArea = document.getElementById('tabs-scroll');
     const scrollAmount = 140 * direction;
     scrollArea.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-};
+}
 
 window.selecionarFase = function (fase) {
     faseAtiva = fase;
-    filtroGrupo = 'todos';
-    filtroData = 'todos';
+    gruposSelecionados = [];
+    datasSelecionadas = [];
     ocultarEncerrados = false;
-    document.getElementById('filtro-grupo').value = 'todos';
-    document.getElementById('filtro-data').value = 'todos';
+    
     document.getElementById('toggle-encerrados').checked = false;
     
     updateTabs();
     atualizarOpcoesDeFiltro();
-    renderFase();
-
+    aplicarFiltrosUI(); // Aplica e renderiza
+    
     const btnClicado = document.querySelector(`[data-fase="${fase}"]`);
     if (btnClicado) {
         btnClicado.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
-};
+}
 
-window.salvarPalpite = async function(idJogo) { 
-    const inputA = document.getElementById(`input-${idJogo}-A`); 
-    const inputB = document.getElementById(`input-${idJogo}-B`); 
-    
-    if (!inputA.value || !inputB.value || isNaN(inputA.value) || isNaN(inputB.value)) { 
-        return alert("Preencha ambos os placares com números válidos."); 
-    } 
+window.salvarPalpite = async function(idJogo) {
+     const inputA = document.getElementById(`input-${idJogo}-A`);
+     const inputB = document.getElementById(`input-${idJogo}-B`);
+     
+     if (!inputA.value || !inputB.value || isNaN(inputA.value) || isNaN(inputB.value)) {
+         return alert("Preencha ambos os placares com números válidos.");
+     }
 
-    const btn = document.getElementById(`btn-${idJogo}`); 
-    const originalText = btn.textContent; 
-    btn.innerHTML = `<svg class="spinner" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:8px;"><circle cx="12" cy="12" r="10" stroke-opacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg> Salvando...`; 
-    btn.disabled = true; 
-    
-    try { 
-        const user = auth.currentUser; 
-        if (!user) throw new Error("Usuário não autenticado"); 
-        
-        const palpiteRef = doc(db, "palpites", `${user.uid}_${idJogo}`); 
-        
-        await setDoc(palpiteRef, { 
-            userId: user.uid, 
-            jogoId: idJogo, 
-            placarA: parseInt(inputA.value), 
-            placarB: parseInt(inputB.value), 
-            atualizadoEm: serverTimestamp() 
-        }, { merge: true }); 
-        
-        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><polyline points="20 6 9 17 4 12"></polyline></svg> SALVO!`;
-        btn.classList.add('sucesso'); 
-        
-        setTimeout(() => { 
-            btn.textContent = "EDITAR PALPITE"; 
-            btn.disabled = false; 
-            btn.classList.remove('sucesso'); 
-            // BUG CORRIGIDO: Removida a linha que transformava o botão em "fantasma" branco
-        }, 2000); 
+     const btn = document.getElementById(`btn-${idJogo}`);
+     const originalText = btn.textContent;
 
-    } catch (error) { 
-        console.error("Erro ao salvar:", error); 
-        if (error.code === 'permission-denied') {
+     btn.innerHTML = `<svg class="spinner" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:8px;"><circle cx="12" cy="12" r="10" stroke-opacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg> Salvando...`;
+     btn.disabled = true;
+     
+     try {
+         const user = auth.currentUser;
+         if (!user) throw new Error("Usuário não autenticado");
+         
+         const palpiteRef = doc(db, "palpites", `${user.uid}_${idJogo}`);
+         
+         await setDoc(palpiteRef, {
+             userId: user.uid,
+             jogoId: idJogo,
+             placarA: parseInt(inputA.value),
+             placarB: parseInt(inputB.value),
+             atualizadoEm: serverTimestamp()
+         }, { merge: true });
+         
+         btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><polyline points="20 6 9 17 4 12"></polyline></svg> SALVO!`;
+        btn.classList.add('sucesso');
+         
+         setTimeout(() => {
+             btn.textContent = "EDITAR PALPITE";
+             btn.disabled = false;
+             btn.classList.remove('sucesso');
+         }, 2000);
+
+     } catch (error) {
+         console.error("Erro ao salvar:", error);
+         if (error.code === 'permission-denied') {
             alert("Não é mais possível alterar o palpite. O jogo já começou ou os dados são inválidos.");
         } else {
-            alert("Erro ao salvar palpite. Tente novamente."); 
-        }
-        btn.textContent = originalText; 
-        btn.disabled = false; 
-    } 
-}
+            alert("Erro ao salvar palpite. Tente novamente.");
+         }
+        btn.textContent = originalText;
+         btn.disabled = false;
+     }
+ }
 
 window.verEstatisticas = async function(idJogo, timeA, timeB) {
     const divStats = document.getElementById(`stats-${idJogo}`);
@@ -417,7 +470,7 @@ window.verEstatisticas = async function(idJogo, timeA, timeB) {
         console.error("Erro ao puxar estatísticas:", e);
         divStats.innerHTML = '<div style="text-align: center; color: #EF4444; font-weight: bold;">Erro ao carregar os dados.</div>';
     }
-};
+}
 
 window.onload = () => {
     const container = document.getElementById('container-jogos');
@@ -428,6 +481,7 @@ window.onload = () => {
     
     onAuthStateChanged(auth, async () => {
         todosJogos = await fetchTodosJogos();
+
         if (todosJogos.length === 0) {
             container.innerHTML = `
                 <div class="empty-state fade-in">
@@ -435,8 +489,9 @@ window.onload = () => {
                 </div>`;
             return;
         }
+
         updateTabs();
         atualizarOpcoesDeFiltro();
-        renderFase();
+        aplicarFiltrosUI(); 
     });
 };

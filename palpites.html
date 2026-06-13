@@ -6,24 +6,8 @@
     <title>Palpites - Bolão da Copa</title>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/theme.js"></script>
-    <style>
-        .filter-dropdown { position: relative; width: 100%; }
-        .filter-summary { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 0.95rem; color: var(--text); user-select: none; transition: all 0.2s; list-style: none; }
-        .filter-summary::-webkit-details-marker { display: none; }
-        .filter-summary:hover { border-color: var(--primary); }
-        .filter-dropdown[open] .filter-summary { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
-        .filter-dropdown[open] .chevron { transform: rotate(180deg); }
-        .filter-content { position: absolute; top: calc(100% + 8px); left: 0; right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; max-height: 320px; overflow-y: auto; z-index: 999; padding: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; transform-origin: top center; }
-        [data-theme="dark"] .filter-content { box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
-        .filter-content::-webkit-scrollbar { width: 6px; }
-        .filter-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-        .chk-label { display: flex; align-items: center; gap: 10px; padding: 8px; cursor: pointer; border-radius: 8px; transition: 0.2s; margin-bottom: 2px; }
-        .chk-label:hover { background: rgba(0,0,0,0.05); }
-        [data-theme="dark"] .chk-label:hover { background: rgba(255,255,255,0.05); }
-    </style>
 </head>
 <body>
-
     <header>
         <div class="site-branding">
             <h1 class="bebas">Bolão Will e Amigos</h1>
@@ -35,31 +19,52 @@
                 <div class="perfil-info-compact">
                     <span id="header-apelido">Visitante</span>
                     <span class="divisor">|</span>
-                    <span id="header-pontos" class="pontos">— pts</span>
+                    <span id="header-pontos" class="pontos">-- pts</span>
                 </div>
             </div>
         </div>
     </header>
 
-    <main style="max-width: 1200px; width: 100%; margin: 0 auto;">
+    <main style="max-width: 1200px; width: 100%; margin: 0 auto; padding-top: 16px;">
         <div class="section-header" style="justify-content: center; position: relative; padding: 12px 0 24px;">
             <h2 class="section-title bebas texto-gradiente" style="font-size: 2.4rem; letter-spacing: 0.08em; text-transform: uppercase;">Palpites da Galera</h2>
         </div>
 
-        <div style="max-width: 800px; margin: 0 auto 24px auto; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); display: flex; gap: 20px; flex-wrap: wrap;">
-            
-            <div class="field" style="flex: 1; min-width: 280px; margin: 0;">
-                <label style="font-size: 0.85rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; display: block;">Filtrar por Jogo</label>
-                <details class="filter-dropdown">
-                    <summary class="filter-summary">
-                        <span id="lbl-jogos-sel">Carregando...</span>
+        <div class="filters-wrapper">
+            <div class="filter-block">
+                <label class="filter-label">Filtrar por Data</label>
+                <details class="filter-dropdown" id="dropdown-data-palpites">
+                    <summary class="filter-control">
+                        <span id="lbl-data-sel">Todas as Datas</span>
                         <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.3s;"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </summary>
                     <div class="filter-content">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
                             <span style="font-size: 0.8rem; font-weight: bold; color: var(--muted);">Ações:</span>
                             <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin:0;">
-                                <input type="checkbox" id="chk-todos-jogos" checked onchange="toggleTodosJogos(this.checked)" style="width:16px; height:16px; accent-color:var(--primary); cursor:pointer;">
+                                <input type="checkbox" id="chk-todos-datas" checked onchange="toggleTodasDatas(this.checked)" style="width:16px; height:16px; accent-color:var(--accent); cursor:pointer;">
+                                <span style="font-size:0.8rem; font-weight:bold; color:var(--text); text-transform:uppercase;">Todos</span>
+                            </label>
+                        </div>
+                        <div id="lista-filtros-datas">
+                            <span style="font-size: 0.85rem; color: var(--muted);">Buscando no banco...</span>
+                        </div>
+                    </div>
+                </details>
+            </div>
+
+            <div class="filter-block">
+                <label class="filter-label">Filtrar por Jogo</label>
+                <details class="filter-dropdown" id="dropdown-jogo-palpites">
+                    <summary class="filter-control">
+                        <span id="lbl-jogos-sel">Todos os Jogos</span>
+                        <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.3s;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </summary>
+                    <div class="filter-content">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
+                            <span style="font-size: 0.8rem; font-weight: bold; color: var(--muted);">Ações:</span>
+                            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin:0;">
+                                <input type="checkbox" id="chk-todos-jogos" checked onchange="toggleTodosJogos(this.checked)" style="width:16px; height:16px; accent-color:var(--accent); cursor:pointer;">
                                 <span style="font-size:0.8rem; font-weight:bold; color:var(--text); text-transform:uppercase;">Todos</span>
                             </label>
                         </div>
@@ -70,18 +75,18 @@
                 </details>
             </div>
             
-            <div class="field" style="flex: 1; min-width: 280px; margin: 0;">
-                <label style="font-size: 0.85rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; display: block;">Filtrar por Participante</label>
-                <details class="filter-dropdown">
-                    <summary class="filter-summary">
-                        <span id="lbl-users-sel">Carregando...</span>
+            <div class="filter-block">
+                <label class="filter-label">Filtrar Participante</label>
+                <details class="filter-dropdown" id="dropdown-user-palpites">
+                    <summary class="filter-control">
+                        <span id="lbl-users-sel">Todos os Participantes</span>
                         <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.3s;"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </summary>
                     <div class="filter-content">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
                             <span style="font-size: 0.8rem; font-weight: bold; color: var(--muted);">Ações:</span>
                             <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin:0;">
-                                <input type="checkbox" id="chk-todos-users" checked onchange="toggleTodosUsuarios(this.checked)" style="width:16px; height:16px; accent-color:var(--primary); cursor:pointer;">
+                                <input type="checkbox" id="chk-todos-users" checked onchange="toggleTodosUsuarios(this.checked)" style="width:16px; height:16px; accent-color:var(--accent); cursor:pointer;">
                                 <span style="font-size:0.8rem; font-weight:bold; color:var(--text); text-transform:uppercase;">Todos</span>
                             </label>
                         </div>
@@ -91,12 +96,10 @@
                     </div>
                 </details>
             </div>
-
         </div>
 
-        <!-- CONTAINER VAZIO: O JavaScript vai injetar o Skeleton aqui -->
-        <div id="lista-palpites-geral" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 560px)); justify-content: center; gap: 24px; padding-bottom: 32px; width: 100%;">
-        </div>
+        <div id="lista-palpites-geral" style="display: flex; flex-direction: column; align-items: center; gap: 24px; padding-bottom: 32px; width: 100%;">
+            </div>
     </main>
 
     <nav>
@@ -119,13 +122,10 @@
             </li>
         </ul>
     </nav>
-
+    
     <script type="module" src="js/palpites.js"></script>
-    <script type="module">
-        import { iniciarAuthUI } from "./js/auth-ui.js";
-        iniciarAuthUI();
-    </script>
     <script>
+        // Fecha o dropdown quando clicar fora
         document.addEventListener('click', function(event) {
             document.querySelectorAll('details.filter-dropdown').forEach(detail => {
                 if (detail.hasAttribute('open') && !detail.contains(event.target)) {

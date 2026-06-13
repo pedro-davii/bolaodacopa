@@ -1,290 +1,277 @@
-import { auth, db } from "./firebase.js";  
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";  
-import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js"; 
+import { iniciarAuthUI } from "./auth-ui.js";
+import { db, auth } from "./firebase.js";
+import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+import { sincronizarTempoServer, obterDataReal } from "./tempo.js";
 
-const skeletonHTML = `
-    <div class="jogo-card skeleton-card">
-        <div class="card-header" style="justify-content: center;">
-            <div class="skeleton skeleton-text" style="width: 150px; height: 14px; margin: 0;"></div>
-        </div>
-        <div class="card-body">
-            <div class="time-col">
-                <div class="skeleton skeleton-avatar" style="width: 56px; height: 56px;"></div>
-                <div class="skeleton skeleton-text" style="width: 70px; height: 12px; margin: 0;"></div>
-            </div>
-            <div class="placar-area">
-                <div class="skeleton skeleton-input" style="width: 56px; height: 56px;"></div>
-                <span class="vs" style="color: transparent;">x</span>
-                <div class="skeleton skeleton-input" style="width: 56px; height: 56px;"></div>
-            </div>
-            <div class="time-col">
-                <div class="skeleton skeleton-avatar" style="width: 56px; height: 56px;"></div>
-                <div class="skeleton skeleton-text" style="width: 70px; height: 12px; margin: 0;"></div>
-            </div>
-        </div>
-        <div class="skeleton skeleton-btn" style="height: 48px; border-radius: 12px; margin-top: 0;"></div>
-        <div class="skeleton skeleton-btn" style="height: 46px; border-radius: 12px; margin-top: 8px; background: transparent; border: 1px solid var(--border);"></div>
-    </div>
-`;
+// Caso use o sistema de tempo seguro do servidor, descomente a linha abaixo e use obterDataReal() na função jogoJaComecou
+// import { obterDataReal } from "./tempo.js"; 
 
-let todosUsuarios = {};
-let todosJogos = {};
+let todosJogos = [];
 let todosPalpites = [];
+let todosUsuarios = []; 
 
-// Injeta os esqueletos assim que o HTML carregar, evitando o "delay" inicial da tela em branco
-document.addEventListener("DOMContentLoaded", () => {
-    const container = document.getElementById('lista-palpites-geral');
-    if (container) container.innerHTML = skeletonHTML.repeat(6);
-});
+let datasSelecionadas = [];
+let jogosSelecionados = [];
+let usuariosSelecionados = [];
 
-onAuthStateChanged(auth, async user => {      
-    if (!user) {          
-        alert("Você precisa fazer login para ver os palpites da galera!");
-        window.location.href = "perfil.html";         
-        return;     
-    }           
-    document.body.style.display = "flex";              
-    await carregarDadosPalpites();
-});
+function formatarData(iso) {
+    if (!iso) return "";
+    const [ano, mes, dia] = iso.split('-');
+    return `${dia}/${mes}`;
+}
 
-async function carregarDadosPalpites() {
-    const container = document.getElementById('lista-palpites-geral');
+// Verifica se a data e hora atual já ultrapassaram o início do jogo
+function jogoJaComecou(dataIso, horario) {
+    if (!dataIso || !horario) return false;
     
+    const agora = obterDataReal(); // Se tiver o tempo.js, troque para: obterDataReal();
+    const ano = agora.getFullYear();
+    const mes = String(agora.getMonth() + 1).padStart(2, '0');
+    const dia = String(agora.getDate()).padStart(2, '0');
+    const dataHoje = `${ano}-${mes}-${dia}`;
+    const horaAtual = String(agora.getHours()).padStart(2, '0') + ':' + String(agora.getMinutes()).padStart(2, '0');
+
+    if (dataIso < dataHoje) return true;
+    if (dataIso === dataHoje && horaAtual >= horario) return true;
+    return false;
+}
+
+async function loadData() {
+    const container = document.getElementById('lista-palpites-geral');
+    container.innerHTML = '<div class="loading-state fade-in"><svg class="spinner" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10"/></svg><span>Carregando palpites...</span></div>';
+
     try {
-        const snapUsers = await getDocs(collection(db, "usuarios"));
-        const containerUsers = document.getElementById('lista-filtros-usuarios');
-        let usersArray = [];
-        
-        snapUsers.forEach(d => usersArray.push({ id: d.id, ...d.data() }));
-        usersArray.sort((a, b) => (a.apelido || '').localeCompare(b.apelido || ''));
-        
-        let htmlUsers = '';
-        usersArray.forEach(u => {
-            todosUsuarios[u.id] = u;
-            htmlUsers += `
-                <label class="chk-label">
-                    <input type="checkbox" class="chk-user" value="${u.id}" checked onchange="filtrarPalpites()" style="width:18px; height:18px; accent-color:var(--primary); cursor:pointer;">
-                    <span style="font-size:0.95rem; font-weight:500; color:var(--text);">${u.apelido || 'Usuário Sem Nome'}</span>
-                </label>
-            `;
-        });
-        containerUsers.innerHTML = htmlUsers;
+        const qJogos = query(collection(db, "jogos"), orderBy("dataIso", "asc"));
+        const snapJogos = await getDocs(qJogos);
+        todosJogos = [];
+        snapJogos.forEach(doc => todosJogos.push({ id: doc.id, ...doc.data() }));
 
-        const snapJogos = await getDocs(query(collection(db, "jogos"), orderBy("dataIso", "asc")));
-        const containerJogos = document.getElementById('lista-filtros-jogos');
-        let jogosAgrupados = {};
-        
-        snapJogos.forEach(d => {
-            const j = d.data();
-            const jogoDataHora = j.timestamp ? j.timestamp.toDate() : new Date(`${j.dataIso}T${j.horario}:00-03:00`);
-            todosJogos[d.id] = { id: d.id, ...j, dataObjeto: jogoDataHora };
-            
-            const nomeGrupo = j.grupo ? `Grupo ${j.grupo}` : `Fase: ${j.fase}`;
-            if (!jogosAgrupados[nomeGrupo]) jogosAgrupados[nomeGrupo] = [];
-            jogosAgrupados[nomeGrupo].push(todosJogos[d.id]);
-        });
-
-        let htmlJogos = '';
-        for (const [grupo, jogos] of Object.entries(jogosAgrupados)) {
-            htmlJogos += `<div style="font-size:0.8rem; font-weight:700; color:var(--muted); margin:12px 0 4px 8px; text-transform:uppercase; letter-spacing:0.05em;">${grupo}</div>`;
-            jogos.forEach(j => {
-                htmlJogos += `
-                    <label class="chk-label">
-                        <input type="checkbox" class="chk-jogo" value="${j.id}" checked onchange="filtrarPalpites()" style="width:18px; height:18px; accent-color:var(--primary); cursor:pointer;">
-                        <span style="font-size:0.95rem; font-weight:500; color:var(--text); display:flex; flex-direction:column;">
-                            ${j.timeA} x ${j.timeB}
-                            <span style="font-size:0.75rem; color:var(--muted);">${j.dataIso.split('-').reverse().join('/')} às ${j.horario}</span>
-                        </span>
-                    </label>
-                `;
-            });
-        }
-        containerJogos.innerHTML = htmlJogos;
+        const snapUsuarios = await getDocs(collection(db, "usuarios"));
+        todosUsuarios = [];
+        snapUsuarios.forEach(doc => todosUsuarios.push({ uid: doc.id, ...doc.data() }));
 
         const snapPalpites = await getDocs(collection(db, "palpites"));
-        snapPalpites.forEach(d => {
-            todosPalpites.push({ id: d.id, ...d.data() });
-        });
+        todosPalpites = [];
+        snapPalpites.forEach(doc => todosPalpites.push(doc.data()));
 
-        renderizarGradePalpites();
+        buildFilters();
+        aplicarFiltrosPalpites();
     } catch (e) {
-        console.error("Falha ao processar coleções:", e);
-        container.innerHTML = '<div class="empty-state fade-in" style="grid-column: 1/-1;"><p style="color:var(--danger);">Erro crítico ao recuperar dados.</p></div>';
+        console.error("Erro ao carregar dados:", e);
+        container.innerHTML = `<div class="empty-state fade-in"><p style="color: var(--danger);">Erro ao carregar os dados. Verifique a conexão e as regras do Firebase.</p></div>`;
     }
 }
 
-window.renderizarGradePalpites = function() {
-    const container = document.getElementById('lista-palpites-geral');
-    container.innerHTML = '';
+function buildFilters() {
+    const datasSet = new Set();
+    todosJogos.forEach(j => { if(j.dataIso) datasSet.add(j.dataIso); });
+    
+    let htmlDatas = '';
+    Array.from(datasSet).sort().forEach(d => {
+        htmlDatas += `
+            <label class="chk-label">
+                <input type="checkbox" class="chk-data" value="${d}" checked onchange="aplicarFiltrosPalpites()" style="width:16px; height:16px; accent-color:var(--accent); cursor:pointer;">
+                <span style="font-size:0.95rem; font-weight:500; color:var(--text);">${formatarData(d)}</span>
+            </label>
+        `;
+    });
+    document.getElementById('lista-filtros-datas').innerHTML = htmlDatas || '<span style="font-size: 0.85rem; color: var(--muted);">Sem datas cadastradas</span>';
 
+    let htmlJogos = '';
+    todosJogos.forEach(j => {
+        htmlJogos += `
+            <label class="chk-label">
+                <input type="checkbox" class="chk-jogo" value="${j.id}" checked onchange="aplicarFiltrosPalpites()" style="width:16px; height:16px; accent-color:var(--accent); cursor:pointer;">
+                <span style="font-size:0.95rem; font-weight:500; color:var(--text);">${j.timeA} x ${j.timeB}</span>
+            </label>
+        `;
+    });
+    document.getElementById('lista-filtros-jogos').innerHTML = htmlJogos || '<span style="font-size: 0.85rem; color: var(--muted);">Nenhum jogo cadastrado</span>';
+
+    let htmlUsers = '';
+    todosUsuarios.sort((a, b) => a.apelido.localeCompare(b.apelido)).forEach(u => {
+        htmlUsers += `
+            <label class="chk-label">
+                <input type="checkbox" class="chk-user" value="${u.uid}" checked onchange="aplicarFiltrosPalpites()" style="width:16px; height:16px; accent-color:var(--accent); cursor:pointer;">
+                <span style="font-size:0.95rem; font-weight:500; color:var(--text);">${u.apelido}</span>
+            </label>
+        `;
+    });
+    document.getElementById('lista-filtros-usuarios').innerHTML = htmlUsers || '<span style="font-size: 0.85rem; color: var(--muted);">Nenhum participante</span>';
+}
+
+window.aplicarFiltrosPalpites = function() {
+    const chkDatas = document.querySelectorAll('.chk-data');
     const chkJogos = document.querySelectorAll('.chk-jogo');
     const chkUsers = document.querySelectorAll('.chk-user');
-    
-    const jogosSelecionados = Array.from(chkJogos).filter(el => el.checked).map(el => el.value);
-    const usersSelecionados = Array.from(chkUsers).filter(el => el.checked).map(el => el.value);
+
+    datasSelecionadas = Array.from(chkDatas).filter(el => el.checked).map(el => el.value);
+    jogosSelecionados = Array.from(chkJogos).filter(el => el.checked).map(el => el.value);
+    usuariosSelecionados = Array.from(chkUsers).filter(el => el.checked).map(el => el.value);
+
+    const chkTodosDatas = document.getElementById('chk-todos-datas');
+    if (chkTodosDatas) chkTodosDatas.checked = (datasSelecionadas.length === chkDatas.length && chkDatas.length > 0);
 
     const chkTodosJogos = document.getElementById('chk-todos-jogos');
-    if (chkTodosJogos) {
-        chkTodosJogos.checked = (jogosSelecionados.length === chkJogos.length && chkJogos.length > 0);
-    }
-    
+    if (chkTodosJogos) chkTodosJogos.checked = (jogosSelecionados.length === chkJogos.length && chkJogos.length > 0);
+
     const chkTodosUsers = document.getElementById('chk-todos-users');
-    if (chkTodosUsers) {
-        chkTodosUsers.checked = (usersSelecionados.length === chkUsers.length && chkUsers.length > 0);
-    }
+    if (chkTodosUsers) chkTodosUsers.checked = (usuariosSelecionados.length === chkUsers.length && chkUsers.length > 0);
+
+    const lblDatas = document.getElementById('lbl-data-sel');
+    if (lblDatas && chkDatas.length > 0) lblDatas.textContent = datasSelecionadas.length === chkDatas.length ? 'Todas as Datas' : `${datasSelecionadas.length} Selecionadas`;
 
     const lblJogos = document.getElementById('lbl-jogos-sel');
-    if (lblJogos && chkJogos.length > 0) {
-        lblJogos.textContent = jogosSelecionados.length === chkJogos.length ? 'Todos os Jogos' : `${jogosSelecionados.length} Selecionados`;
-    }
-    
+    if (lblJogos && chkJogos.length > 0) lblJogos.textContent = jogosSelecionados.length === chkJogos.length ? 'Todos os Jogos' : `${jogosSelecionados.length} Selecionados`;
+
     const lblUsers = document.getElementById('lbl-users-sel');
-    if (lblUsers && chkUsers.length > 0) {
-        lblUsers.textContent = usersSelecionados.length === chkUsers.length ? 'Todos os Participantes' : `${usersSelecionados.length} Selecionados`;
-    }
+    if (lblUsers && chkUsers.length > 0) lblUsers.textContent = usuariosSelecionados.length === chkUsers.length ? 'Todos os Participantes' : `${usuariosSelecionados.length} Selecionados`;
 
-    if (jogosSelecionados.length === 0 || usersSelecionados.length === 0) {
-        container.innerHTML = '<div class="empty-state fade-in" style="grid-column: 1/-1;"><p>Selecione ao menos um jogo e um participante nos filtros para ver os resultados.</p></div>';
-        return;
-    }
-
-    const agora = new Date();
-
-    const cravadoresPorJogo = {};
-    todosPalpites.forEach(p => {
-        if (p.pontosObtidos === 3) {
-            if (!cravadoresPorJogo[p.jogoId]) cravadoresPorJogo[p.jogoId] = [];
-            cravadoresPorJogo[p.jogoId].push(p.userId);
-        }
-    });
-
-    const unicosCravadores = new Set();
-    Object.entries(cravadoresPorJogo).forEach(([jogoId, userIds]) => {
-        if (userIds.length === 1) {
-            unicosCravadores.add(`${jogoId}_${userIds[0]}`);
-        }
-    });
-
-    let palpitesFiltrados = todosPalpites.filter(p => {
-        return jogosSelecionados.includes(p.jogoId) && usersSelecionados.includes(p.userId);
-    });
-
-    palpitesFiltrados.sort((a, b) => {
-        const jogoA = todosJogos[a.jogoId];
-        const jogoB = todosJogos[b.jogoId];
-        if (!jogoA || !jogoB) return 0;
-        return jogoA.dataObjeto - jogoB.dataObjeto;
-    });
-
-    if (palpitesFiltrados.length === 0) {
-        container.innerHTML = '<div class="empty-state fade-in" style="grid-column: 1/-1;"><p>Nenhum palpite foi feito para essa combinação de filtros.</p></div>';
-        return;
-    }
-
-    palpitesFiltrados.forEach((p, index) => {
-        const jogo = todosJogos[p.jogoId];
-        const usuario = todosUsuarios[p.userId];
-
-        if (!jogo || !usuario) return;
-
-        const jogoJaComecou = agora >= jogo.dataObjeto;
-        const exibicaoPlacarA = jogoJaComecou ? p.placarA : "?";
-        const exibicaoPlacarB = jogoJaComecou ? p.placarB : "?";
-
-        const eUnicoCravador = unicosCravadores.has(`${p.jogoId}_${p.userId}`);
-        
-        let cardClass = 'jogo-card fade-in';
-        let headerStatus = '';
-
-        if (jogo.encerrado && jogoJaComecou) {
-            if (p.pontosObtidos === 3) {
-                cardClass += ' acerto-total';
-                headerStatus = `<span style="color: var(--success); font-weight: bold; font-size: 0.75rem;">+3 PTS</span>`;
-            } else if (p.pontosObtidos === 1) {
-                cardClass += ' acerto-parcial';
-                headerStatus = `<span style="color: #f59e0b; font-weight: bold; font-size: 0.75rem;">+1 PT</span>`;
-            } else {
-                cardClass += ' erro-total';
-                headerStatus = `<span style="color: var(--danger); font-weight: bold; font-size: 0.75rem;">0 PTS</span>`;
-            }
-        } else if (jogoJaComecou && !jogo.encerrado) {
-            headerStatus = `<span style="color: var(--accent); font-weight: bold; font-size: 0.75rem;">EM ANDAMENTO</span>`;
-        }
-
-        if (eUnicoCravador) {
-            cardClass = 'jogo-card unico-cravador fade-in';
-            headerStatus = `<span style="color: #b45309; font-weight: bold; font-size: 0.75rem; display:flex; align-items:center; gap:4px;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="#b45309"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                ÚNICO CRAVADOR
-            </span>`;
-        }
-
-        const card = document.createElement('div');
-        card.className = cardClass;
-        card.style.animationDelay = `${index * 0.05}s`; 
-
-        let bgPlacar = 'var(--surface2)';
-        if (jogoJaComecou) {
-            if (eUnicoCravador) bgPlacar = 'rgba(251,191,36,0.15)';
-            else bgPlacar = '#fff';
-        }
-
-        card.innerHTML = `
-            <div class="card-header" style="justify-content: space-between; border-bottom: 1px solid ${eUnicoCravador ? 'rgba(251,191,36,0.4)' : 'var(--border)'}; padding-bottom: 12px; margin-bottom: 4px;">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <div class="perfil-avatar-grande" style="width: 28px; height: 28px; font-size: 0.85rem; margin: 0; display: flex; align-items: center; justify-content: center; background: ${eUnicoCravador ? 'rgba(251,191,36,0.2)' : 'var(--surface2)'}; color: ${eUnicoCravador ? '#b45309' : 'var(--text)'};">
-                        ${usuario.apelido ? usuario.apelido.charAt(0).toUpperCase() : '?'}
-                    </div>
-                    <span style="font-weight: 700; color: var(--text); font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px;">
-                        ${usuario.apelido || 'Usuário'}
-                    </span>
-                </div>
-                <span class="hora-tag" style="display: flex; align-items: center; gap: 6px;">
-                    ${jogo.grupo ? 'Grupo ' + jogo.grupo : 'Fase Final'} 
-                    ${headerStatus ? `• ${headerStatus}` : ''}
-                </span>
-            </div>
-
-            <div class="card-body" style="${!jogoJaComecou ? 'opacity: 0.8; filter: grayscale(0.5);' : ''}">
-                <div class="time-col">
-                    <img class="bandeira" src="${jogo.bandeiraA}" alt="${jogo.timeA}">
-                    <span class="time-nome">${jogo.timeA}</span>
-                </div>
-                <div class="placar-area">
-                    <div class="placar-input" style="display:flex; align-items:center; justify-content:center; background: ${bgPlacar}; font-size: 1.6rem; ${eUnicoCravador ? 'border-color: #fbbf24; color: #b45309;' : ''}">
-                        ${exibicaoPlacarA}
-                    </div>
-                    <span class="vs">×</span>
-                    <div class="placar-input" style="display:flex; align-items:center; justify-content:center; background: ${bgPlacar}; font-size: 1.6rem; ${eUnicoCravador ? 'border-color: #fbbf24; color: #b45309;' : ''}">
-                        ${exibicaoPlacarB}
-                    </div>
-                </div>
-                <div class="time-col">
-                    <img class="bandeira" src="${jogo.bandeiraB}" alt="${jogo.timeB}">
-                    <span class="time-nome">${jogo.timeB}</span>
-                </div>
-            </div>
-            
-            ${!jogoJaComecou ? `
-            <div style="text-align: center; font-size: 0.75rem; font-weight: 700; margin-top: 12px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 6px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                Oculto até ${jogo.dataIso.split('-').reverse().join('/')} às ${jogo.horario}
-            </div>` : ''}
-        `;
-        container.appendChild(card);
-    });
+    renderPalpites();
 }
 
-window.filtrarPalpites = function() {
-    renderizarGradePalpites();
-};
+window.toggleTodasDatas = function(estado) { document.querySelectorAll('.chk-data').forEach(cb => cb.checked = estado); aplicarFiltrosPalpites(); }
+window.toggleTodosJogos = function(estado) { document.querySelectorAll('.chk-jogo').forEach(cb => cb.checked = estado); aplicarFiltrosPalpites(); }
+window.toggleTodosUsuarios = function(estado) { document.querySelectorAll('.chk-user').forEach(cb => cb.checked = estado); aplicarFiltrosPalpites(); }
 
-window.toggleTodosJogos = function(estado) {
-    document.querySelectorAll('.chk-jogo').forEach(cb => cb.checked = estado);
-    renderizarGradePalpites();
-};
+function renderPalpites() {
+    const container = document.getElementById('lista-palpites-geral');
+    
+    const isTodasDatas = document.getElementById('chk-todos-datas') ? document.getElementById('chk-todos-datas').checked : true;
+    const isTodosJogos = document.getElementById('chk-todos-jogos') ? document.getElementById('chk-todos-jogos').checked : true;
+    
+    const jogosFiltrados = todosJogos.filter(j => {
+        const matchData = isTodasDatas || datasSelecionadas.includes(j.dataIso);
+        const matchJogo = isTodosJogos || jogosSelecionados.includes(j.id);
+        return matchData && matchJogo;
+    });
 
-window.toggleTodosUsuarios = function(estado) {
-    document.querySelectorAll('.chk-user').forEach(cb => cb.checked = estado);
-    renderizarGradePalpites();
+    if (jogosFiltrados.length === 0) {
+        container.innerHTML = `<div class="empty-state fade-in"><p>Nenhum jogo corresponde aos filtros selecionados.</p></div>`;
+        return;
+    }
+
+    const jogosPorData = {};
+    jogosFiltrados.forEach(j => {
+        if (!jogosPorData[j.dataIso]) jogosPorData[j.dataIso] = [];
+        jogosPorData[j.dataIso].push(j);
+    });
+
+    let html = '';
+    const isTodosUsers = document.getElementById('chk-todos-users') ? document.getElementById('chk-todos-users').checked : true;
+    let globalIndex = 0;
+
+    Object.keys(jogosPorData).sort().forEach(dataIso => {
+        html += `
+            <div class="grupo-header fade-in" style="width: 100%; margin-top: 16px;">
+                <span>${formatarData(dataIso)}</span>
+                <div></div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 560px)); justify-content: center; gap: 24px; width: 100%;">
+        `;
+
+        jogosPorData[dataIso].forEach(jogo => {
+            const comecou = jogo.encerrado || jogoJaComecou(jogo.dataIso, jogo.horario);
+            
+            html += `
+                <div class="jogo-card fade-in" style="animation-delay: ${globalIndex * 0.05}s; align-self: start;">
+                    <div class="card-header" style="justify-content: center;">
+                        <span class="hora-tag">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 
+                            ${jogo.horario}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <div class="time-col">
+                            <img class="bandeira" src="${jogo.bandeiraA}" alt="${jogo.timeA}">
+                            <span class="time-nome">${jogo.timeA}</span>
+                        </div>
+                        <div class="placar-area">
+                            <span class="vs" style="font-size: 1.4rem;">vs</span>
+                        </div>
+                        <div class="time-col">
+                            <img class="bandeira" src="${jogo.bandeiraB}" alt="${jogo.timeB}">
+                            <span class="time-nome">${jogo.timeB}</span>
+                        </div>
+                    </div>
+            `;
+            globalIndex++;
+
+            // BLOQUEIO: Se o jogo não começou, esconde a lista de palpites
+            if (!comecou) {
+                html += `
+                    <div style="margin-top: 16px; border-top: 1px dashed var(--border); padding-top: 24px; padding-bottom: 8px; text-align: center; color: var(--muted); font-size: 0.9rem; display: flex; flex-direction: column; align-items: center; gap: 8px;">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                        <span style="font-weight: 500;">Os palpites da galera serão revelados<br>no apito inicial (${jogo.horario}).</span>
+                    </div>
+                </div>`; // Fechamento .jogo-card
+                return; // Pula a renderização da lista para este jogo
+            }
+
+            const palpitesDoJogo = todosPalpites.filter(p => p.jogoId === jogo.id);
+            
+            let unicoCravadorId = null;
+            if (jogo.encerrado) {
+                const cravadores = palpitesDoJogo.filter(p => p.pontosObtidos === 3);
+                if (cravadores.length === 1) unicoCravadorId = cravadores[0].userId;
+            }
+
+            const palpitesFiltrados = palpitesDoJogo.filter(p => isTodosUsers || usuariosSelecionados.includes(p.userId));
+
+            if (palpitesFiltrados.length === 0) {
+                html += `<div style="margin-top: 16px; border-top: 1px dashed var(--border); padding-top: 16px; text-align: center; color: var(--muted); font-size: 0.85rem;">Nenhum participante selecionado palpitou neste jogo.</div>`;
+            } else {
+                html += `<div style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px; display: flex; flex-direction: column; gap: 8px;">`;
+                
+                palpitesFiltrados.forEach(p => {
+                    const user = todosUsuarios.find(u => u.uid === p.userId);
+                    const nomeUser = user ? user.apelido : 'Desconhecido';
+                    
+                    const isCurrentUser = (auth.currentUser && auth.currentUser.uid === p.userId);
+                    const isUnicoCravador = (p.userId === unicoCravadorId);
+                    
+                    let bgClass = isCurrentUser ? 'background: var(--accent-light); border: 1px solid var(--accent);' : 'background: var(--surface2); border: 1px solid transparent;';
+                    if (isUnicoCravador) bgClass = 'background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.4);';
+
+                    let ptsBadge = '';
+                    if (isUnicoCravador) {
+                        ptsBadge = `<span style="font-size: 0.7rem; font-weight: 800; color: #b45309; background: #fde68a; padding: 2px 6px; border-radius: 6px; margin-left: 8px; text-transform: uppercase;">👑 Único Cravador (+3)</span>`;
+                    } else if (jogo.encerrado && p.pontosObtidos !== undefined) {
+                        const corPts = p.pontosObtidos === 3 ? 'color: var(--success);' : (p.pontosObtidos === 1 ? 'color: #f59e0b;' : 'color: var(--danger);');
+                        ptsBadge = `<span style="font-size: 0.75rem; font-weight: 800; ${corPts} margin-left: 8px;">+${p.pontosObtidos} PTS</span>`;
+                    }
+
+                    let placarColor = 'color: var(--accent);';
+                    if (isUnicoCravador) placarColor = 'color: #d97706; text-shadow: 0 1px 2px rgba(251,191,36,0.2);';
+                    else if (jogo.encerrado && p.pontosObtidos === 3) placarColor = 'color: var(--success);';
+                    else if (jogo.encerrado && p.pontosObtidos === 0) placarColor = 'color: var(--danger); opacity: 0.8;';
+
+                    html += `
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 12px; transition: 0.2s; ${bgClass}">
+                            <span style="font-weight: 700; font-size: 0.95rem; color: var(--text); display: flex; align-items: center; flex-wrap: wrap; gap: 4px;">
+                                ${nomeUser} ${ptsBadge}
+                            </span>
+                            <span style="font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; ${placarColor} letter-spacing: 0.05em; background: var(--surface); padding: 4px 12px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                                ${p.placarA} x ${p.placarB}
+                            </span>
+                        </div>
+                    `;
+                });
+                html += `</div>`;
+            }
+            html += `</div>`; // Fechamento .jogo-card
+        });
+
+        html += `</div>`; // Fechamento .grid
+    });
+
+    container.innerHTML = html;
+}
+
+window.onload = () => {
+    iniciarAuthUI();
+    onAuthStateChanged(auth, () => {
+        loadData();
+    });
 };

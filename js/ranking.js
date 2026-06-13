@@ -1,236 +1,252 @@
 import { iniciarAuthUI } from "./auth-ui.js";
 import { db, auth } from "./firebase.js";
-import { collection, getDocs, query, where, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 
-window.carregarRanking = async function () {
-    const container = document.getElementById('container-ranking');
-    container.innerHTML = `
-        <div class="loading-state">
-            <svg class="spinner" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
-                <circle cx="12" cy="12" r="10" stroke-opacity="0.2"/>
-                <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/>
-            </svg>
-            <span>A calcular posições...</span>
-        </div>`;
+// Variáveis globais para armazenar os dados e usar no modal
+let listaGlobalUsuarios = [];
+let listaGlobalJogos = [];
+let listaGlobalPalpites = [];
+
+// Injeta o CSS para os itens clicáveis e modal dinamicamente
+const style = document.createElement('style');
+style.innerHTML = `
+    .badge-clicavel { cursor: pointer; border-bottom: 1px dashed var(--muted); transition: color 0.2s, border-color 0.2s; padding-bottom: 1px; }
+    .badge-clicavel:hover { color: var(--accent); border-color: var(--accent); }
+`;
+document.head.appendChild(style);
+
+async function carregarRanking() {
+    const container = document.getElementById('lista-ranking') || document.querySelector('.ranking-list');
+    if (!container) return;
+
+    container.innerHTML = '<div class="loading-state fade-in"><svg class="spinner" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10"/></svg><span>Calculando posições e destaques...</span></div>';
 
     try {
-        const snapshot = await getDocs(collection(db, "usuarios"));
-        let jogadores = [];
-        snapshot.forEach(doc => jogadores.push({ id: doc.id, ...doc.data() }));
-
-        // Ordenação: 1º Pontos, 2º Cravadas (Desempate)
-        jogadores.sort((a, b) => {
-            const ptsA = a.pontos || 0;
-            const ptsB = b.pontos || 0;
-            if (ptsB !== ptsA) return ptsB - ptsA;
-            const cravadasA = a.cravadas || 0;
-            const cravadasB = b.cravadas || 0;
-            return cravadasB - cravadasA;
+        // 1. Busca os Usuários
+        const snapUsuarios = await getDocs(collection(db, "usuarios"));
+        listaGlobalUsuarios = [];
+        snapUsuarios.forEach(doc => {
+            const data = doc.data();
+            listaGlobalUsuarios.push({
+                uid: doc.id,
+                apelido: data.apelido || 'Desconhecido',
+                pontos: data.pontos || 0,
+                cravadas: data.cravadas || 0,
+                parciais: data.parciais || 0,
+                emChamas: false
+            });
         });
 
-        container.innerHTML = '';
-        let posicao = 1;
+        // 2. Busca os Jogos
+        const snapJogos = await getDocs(collection(db, "jogos"));
+        listaGlobalJogos = [];
+        let jogosEncerrados = [];
+        snapJogos.forEach(doc => {
+            const j = doc.data();
+            listaGlobalJogos.push({ id: doc.id, ...j });
+            if (j.encerrado) jogosEncerrados.push({ id: doc.id, ...j });
+        });
 
-        if (jogadores.length === 0) {
-            container.innerHTML = `<div class="empty-state"><p>Nenhum jogador no ranking ainda.</p></div>`;
-            return;
-        }
+        // 3. Busca todos os palpites
+        const snapPalpites = await getDocs(collection(db, "palpites"));
+        listaGlobalPalpites = [];
+        snapPalpites.forEach(doc => listaGlobalPalpites.push(doc.data()));
 
-        const usuarioLogadoId = auth.currentUser ? auth.currentUser.uid : null;
+        // 4. CÁLCULO DINÂMICO DO "EM CHAMAS"
+        listaGlobalUsuarios.forEach(u => {
+            let palpitesDoUser = listaGlobalPalpites.filter(p => p.userId === u.uid && jogosEncerrados.some(j => j.id === p.jogoId));
 
-        jogadores.forEach(user => {
-            const isMe = user.id === usuarioLogadoId;
-            const card = document.createElement('div');
+            palpitesDoUser.sort((a, b) => {
+                const jogoA = jogosEncerrados.find(j => j.id === a.jogoId);
+                const jogoB = jogosEncerrados.find(j => j.id === b.jogoId);
+                const stringA = jogoA.dataIso + "T" + jogoA.horario;
+                const stringB = jogoB.dataIso + "T" + jogoB.horario;
+                return stringB.localeCompare(stringA); 
+            });
 
-            let classes = 'ranking-item';
-            if (posicao === 1) classes += ' ouro';
-            else if (posicao === 2) classes += ' prata';
-            else if (posicao === 3) classes += ' bronze';
-            if (isMe) classes += ' is-me';
-
-            const emChamas = user.streak >= 3;
-            if (emChamas) classes += ' em-chamas';
-
-            card.className = classes;
-            card.style.cursor = "pointer";
-            card.style.position = 'relative';
-            card.style.flexDirection = 'column';
-            card.style.alignItems = 'stretch';
-            card.style.padding = '0';
-            card.style.gap = '0';
-            card.style.overflow = 'hidden';
-
-            const inicial = user.apelido ? user.apelido.charAt(0).toUpperCase() : "?";
-
-            // Ícone SVG de fogo — só aparece quando em chamas
-            const fireIcon = emChamas ? `
-                <svg style="width:20px;height:20px;flex-shrink:0;animation:fireIconPulse 0.9s ease-in-out infinite alternate;" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" title="${user.streak} cravadas seguidas">
-                    <path d="M12 2C12 2 9 6 9 10C9 10 7 8 7 6C7 6 4 9.5 4 13C4 17.418 7.582 21 12 21C16.418 21 20 17.418 20 13C20 8 15 4 12 2Z" fill="#ff6600" opacity="0.9"/>
-                    <path d="M12 8C12 8 10 11 10 13C10 13 9 12 9 11C9 11 7.5 13 7.5 15C7.5 16.933 9.567 18.5 12 18.5C14.433 18.5 16.5 16.933 16.5 15C16.5 12 14 9 12 8Z" fill="#ffaa00"/>
-                    <path d="M12 13C12 13 11 14.5 11 15.5C11 16.328 11.448 17 12 17C12.552 17 13 16.328 13 15.5C13 14.5 12 13 12 13Z" fill="#ffee88"/>
-                </svg>` : '';
-
-            // Barra lateral de fogo — só renderizada quando em chamas,
-            // e fica dentro da row principal para não vazar na parte colapsável
-            const fireBar = emChamas ? `
-                <div style="position:absolute;left:0;top:0;width:5px;height:100%;z-index:3;pointer-events:none;overflow:hidden;">
-                    <div style="position:absolute;left:0;right:0;bottom:0;height:100%;background:linear-gradient(to top,#ff2200,#ff6600,#ffaa00,rgba(255,220,0,0));background-size:100% 200%;animation:barGrad 1.4s ease-in-out infinite;"></div>
-                </div>` : '';
-
-            card.innerHTML = `
-                ${fireBar}
-                <div style="position:relative;display:flex;align-items:center;padding:16px 20px;gap:12px;width:100%;box-sizing:border-box;background:inherit;z-index:2;">
-                    <div class="posicao-badge" style="flex-shrink:0;">${posicao}º</div>
-                    <div class="avatar-pequeno" style="flex-shrink:0;">${inicial}</div>
-
-                    <div class="ranking-info" style="flex:1;min-width:0;display:flex;flex-direction:column;">
-                        <p class="ranking-nome" style="margin:0;font-weight:700;color:var(--text);font-size:1.05rem;display:flex;align-items:center;gap:8px;">
-                            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;">${user.apelido}</span>
-                            ${isMe ? '<span style="font-size:0.6rem;background:var(--accent);color:white;padding:2px 6px;border-radius:8px;text-transform:uppercase;flex-shrink:0;">Você</span>' : ''}
-                        </p>
-                        ${emChamas ? `<span style="font-size:0.65rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;background:linear-gradient(90deg,#ff6600,#ff2200);color:#fff;padding:2px 8px;border-radius:100px;margin-top:3px;width:fit-content;">${user.streak} cravadas seguidas</span>` : ''}
-                    </div>
-
-                    <div class="ranking-pts" style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:${emChamas ? '#ff6b00' : 'var(--accent)'};margin:0;flex-shrink:0;display:flex;align-items:center;gap:6px;">
-                        ${fireIcon}${user.pontos || 0}
-                    </div>
-                    <svg id="icon-${user.id}" style="width:18px;height:18px;color:var(--muted);transition:transform 0.3s ease;flex-shrink:0;margin-left:8px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </div>
-
-                <div id="stats-${user.id}" style="max-height:0;opacity:0;overflow:hidden;transition:max-height 0.3s ease,opacity 0.3s ease,border-color 0.3s ease;border-top:1px solid transparent;background:rgba(0,0,0,0.02);">
-                    <div style="display:flex;justify-content:space-evenly;align-items:center;padding:12px 10px;flex-wrap:wrap;gap:8px;">
-
-                        <button onclick="event.stopPropagation();abrirJogosUsuario('${user.id}','${user.apelido}','cravadas')" style="display:flex;align-items:center;gap:6px;color:var(--success);flex-shrink:0;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:100px;padding:6px 14px;cursor:pointer;transition:background 0.2s;">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;">Cravadas</span>
-                            <span style="font-size:1.1rem;font-family:'Bebas Neue',sans-serif;margin-left:2px;">${user.cravadas || 0}</span>
-                        </button>
-
-                        <button onclick="event.stopPropagation();abrirJogosUsuario('${user.id}','${user.apelido}','parciais')" style="display:flex;align-items:center;gap:6px;color:#f59e0b;flex-shrink:0;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);border-radius:100px;padding:6px 14px;cursor:pointer;transition:background 0.2s;">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                            <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;">Parciais</span>
-                            <span style="font-size:1.1rem;font-family:'Bebas Neue',sans-serif;margin-left:2px;">${user.parciais || 0}</span>
-                        </button>
-
-                    </div>
-                </div>
-            `;
-
-            card.onclick = () => {
-                const statsDiv = document.getElementById(`stats-${user.id}`);
-                const icon = document.getElementById(`icon-${user.id}`);
-                if (statsDiv.style.maxHeight === '0px' || statsDiv.style.maxHeight === '') {
-                    statsDiv.style.maxHeight = emChamas ? '90px' : '60px';
-                    statsDiv.style.opacity = '1';
-                    statsDiv.style.borderTopColor = 'var(--border)';
-                    icon.style.transform = 'rotate(180deg)';
-                } else {
-                    statsDiv.style.maxHeight = '0px';
-                    statsDiv.style.opacity = '0';
-                    statsDiv.style.borderTopColor = 'transparent';
-                    icon.style.transform = 'rotate(0deg)';
+            if (palpitesDoUser.length >= 2) {
+                if (palpitesDoUser[0].pontosObtidos === 3 && palpitesDoUser[1].pontosObtidos === 3) {
+                    u.emChamas = true;
                 }
-            };
-
-            container.appendChild(card);
-            posicao++;
+            }
         });
-    } catch (error) {
-        container.innerHTML = `<div class="empty-state"><p style="color:var(--danger);">Ocorreu um erro ao carregar a classificação.</p></div>`;
-    }
-};
 
-window.abrirJogosUsuario = async function(userId, apelido, tipo) {
-    const modal = document.getElementById('modal-jogos-usuario');
-    const titulo = document.getElementById('modal-jogos-titulo');
-    const conteudo = document.getElementById('modal-jogos-conteudo');
+        // 5. ORDENAÇÃO GERAL
+        listaGlobalUsuarios.sort((a, b) => {
+            if (b.pontos !== a.pontos) return b.pontos - a.pontos;
+            if (b.cravadas !== a.cravadas) return b.cravadas - a.cravadas;
+            if (b.parciais !== a.parciais) return b.parciais - a.parciais;
+            return a.apelido.localeCompare(b.apelido); 
+        });
 
-    const isCravada = tipo === 'cravadas';
-    const pontosAlvo = isCravada ? 3 : 1;
-    const cor = isCravada ? 'var(--success)' : '#f59e0b';
-    const label = isCravada ? 'Cravadas' : 'Parciais';
-
-    titulo.innerHTML = `<span style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;background:var(--gradient-accent);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">${apelido}</span> — ${label}`;
-    conteudo.innerHTML = `<div class="loading-state" style="padding:24px 0;"><svg class="spinner" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${cor}" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg><span>Buscando jogos...</span></div>`;
-    modal.style.display = 'flex';
-
-    try {
-        const q = query(collection(db, "palpites"), where("userId", "==", userId), where("pontosObtidos", "==", pontosAlvo));
-        const snap = await getDocs(q);
-
-        if (snap.empty) {
-            conteudo.innerHTML = `<div class="empty-state" style="padding:24px 0;"><p>Nenhum jogo ainda.</p></div>`;
-            return;
+        // 6. ATRIBUIÇÃO DE POSIÇÃO
+        let currentRank = 1;
+        for (let i = 0; i < listaGlobalUsuarios.length; i++) {
+            if (i > 0) {
+                const prev = listaGlobalUsuarios[i - 1];
+                const curr = listaGlobalUsuarios[i];
+                if (curr.pontos !== prev.pontos || curr.cravadas !== prev.cravadas || curr.parciais !== prev.parciais) {
+                    currentRank = i + 1; 
+                }
+            }
+            listaGlobalUsuarios[i].posicao = currentRank;
         }
 
-        const palpites = [];
-        snap.forEach(d => palpites.push(d.data()));
-
-        const jogosPromises = palpites.map(p => getDoc(doc(db, "jogos", p.jogoId)));
-        const jogosDocs = await Promise.all(jogosPromises);
+        const maxPosicao = listaGlobalUsuarios.length > 0 ? listaGlobalUsuarios[listaGlobalUsuarios.length - 1].posicao : -1;
+        const ptsLider = listaGlobalUsuarios.length > 0 ? listaGlobalUsuarios[0].pontos : 0;
 
         let html = '';
-        jogosDocs.forEach((jogoDoc, i) => {
-            if (!jogoDoc.exists()) return;
-            const j = jogoDoc.data();
-            const p = palpites[i];
-            const dataFormatada = j.dataIso ? j.dataIso.split('-').reverse().join('/') : '';
+        const svgMedalha = `<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>`;
+        const svgFogo = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
+        const svgLanterna = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8l1 4H7l1-4z"/><path d="M7 6v12h10V6"/><path d="M8 18h8v2H8z"/><line x1="12" y1="6" x2="12" y2="18"/></svg>`;
+
+        listaGlobalUsuarios.forEach((u, index) => {
+            const isCurrentUser = auth.currentUser && auth.currentUser.uid === u.uid;
+            const isLanterna = (u.posicao === maxPosicao && listaGlobalUsuarios.length > 1 && u.pontos < ptsLider);
+
+            let podiumClass = '';
+            let medalhaOuPos = `<span style="font-size: 1.2rem; font-weight: bold; color: var(--muted);">${u.posicao}º</span>`;
+
+            if (u.posicao === 1) {
+                podiumClass = 'ouro';
+                medalhaOuPos = `<svg width="28" height="28" viewBox="0 0 24 24" fill="#fef08a" stroke="#ca8a04" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svgMedalha}</svg>`;
+            } else if (u.posicao === 2) {
+                podiumClass = 'prata';
+                medalhaOuPos = `<svg width="28" height="28" viewBox="0 0 24 24" fill="#f3f4f6" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svgMedalha}</svg>`;
+            } else if (u.posicao === 3) {
+                podiumClass = 'bronze';
+                medalhaOuPos = `<svg width="28" height="28" viewBox="0 0 24 24" fill="#fed7aa" stroke="#c2410c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svgMedalha}</svg>`;
+            }
+
+            let rowClass = `ranking-item fade-in ${podiumClass}`;
+            if (isCurrentUser) rowClass += ' is-me';
+            
+            let badgeHtml = '';
+            if (isLanterna) {
+                rowClass += ' lanterna';
+                badgeHtml = `<span class="lanterna-tag">${svgLanterna} Lanterna</span>`;
+            } else if (u.emChamas) {
+                rowClass += ' em-chamas';
+                badgeHtml = `<span class="chamas-tag">${svgFogo} Em Chamas</span>`;
+            }
+
+            if (isCurrentUser) {
+                badgeHtml += `<span style="font-size: 0.65rem; font-weight: 800; background: var(--text); color: var(--surface); padding: 4px 8px; border-radius: 6px; margin-left: 6px;">VOCÊ</span>`;
+            }
+
+            const inicial = u.apelido.charAt(0).toUpperCase();
 
             html += `
-            <div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border);">
-                <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:0;">
-                    <img src="${j.bandeiraA}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--border);">
-                    <span style="font-size:0.75rem;font-weight:700;text-align:center;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70px;">${j.timeA}</span>
-                </div>
-                <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;">
-                    <div style="display:flex;align-items:center;gap:6px;">
-                        <span style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:${cor};">${p.placarA}</span>
-                        <span style="color:var(--muted);font-weight:700;font-size:0.9rem;">x</span>
-                        <span style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:${cor};">${p.placarB}</span>
+                <div class="${rowClass}" style="animation-delay: ${index * 0.04}s;">
+                    <div class="posicao-badge" style="display: flex; justify-content: center;">${medalhaOuPos}</div>
+                    <div class="avatar-pequeno">${inicial}</div>
+                    <div class="ranking-info">
+                        <h3 class="ranking-nome">
+                            ${u.apelido} 
+                            ${badgeHtml}
+                        </h3>
+                        <span style="font-size: 0.8rem; color: var(--muted); font-weight: 500;">
+                            <span class="badge-clicavel" onclick="abrirDetalhesRanking('${u.uid}', 'cravadas')">${u.cravadas} cravadas</span> | 
+                            <span class="badge-clicavel" onclick="abrirDetalhesRanking('${u.uid}', 'parciais')">${u.parciais} parciais</span>
+                        </span>
                     </div>
-                    <span style="font-size:0.65rem;color:var(--muted);font-weight:600;">${dataFormatada}</span>
-                    <span style="font-size:0.65rem;color:var(--muted);">Real: ${j.placarRealA} x ${j.placarRealB}</span>
+                    <div class="ranking-pts">${u.pontos}</div>
                 </div>
-                <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:0;">
-                    <img src="${j.bandeiraB}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--border);">
-                    <span style="font-size:0.75rem;font-weight:700;text-align:center;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70px;">${j.timeB}</span>
-                </div>
-            </div>`;
+            `;
         });
 
-        if (!html) {
-            conteudo.innerHTML = `<div class="empty-state" style="padding:24px 0;"><p>Nenhum detalhe encontrado.</p></div>`;
-        } else {
-            conteudo.innerHTML = `<div style="display:flex;flex-direction:column;">${html}</div>`;
-            const items = conteudo.querySelectorAll('[style*="border-bottom"]');
-            if (items.length) items[items.length - 1].style.borderBottom = 'none';
-        }
-    } catch(e) {
-        conteudo.innerHTML = `<div class="empty-state" style="padding:24px 0;"><p style="color:var(--danger);">Erro ao carregar jogos.</p></div>`;
-    }
-};
+        container.innerHTML = `<div class="ranking-list" style="width: 100%; max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px;">${html}</div>`;
 
-window.fecharModalJogos = function() {
-    document.getElementById('modal-jogos-usuario').style.display = 'none';
-};
+        // Cria o container do modal no body se não existir
+        if (!document.getElementById('modal-detalhes-ranking')) {
+            const modalDiv = document.createElement('div');
+            modalDiv.id = 'modal-detalhes-ranking';
+            modalDiv.className = 'modal-overlay';
+            modalDiv.innerHTML = `
+                <div class="modal-box" style="display: flex; flex-direction: column; max-height: 85vh; padding: 24px;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 16px;">
+                        <h3 class="modal-titulo" id="modal-ranking-titulo" style="margin: 0; font-size: 1.3rem; line-height: 1.4;"></h3>
+                        <button onclick="fecharModalRanking()" style="background: var(--surface2); border: none; cursor: pointer; color: var(--text); padding: 6px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
+                    </div>
+                    <div id="modal-ranking-conteudo" style="overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 10px;"></div>
+                </div>
+            `;
+            document.body.appendChild(modalDiv);
+
+            // Fechar modal ao clicar fora da caixa
+            modalDiv.addEventListener('click', function(event) {
+                if (event.target === modalDiv) fecharModalRanking();
+            });
+        }
+
+    } catch (error) {
+        console.error("Erro ao carregar ranking:", error);
+        container.innerHTML = `<div class="empty-state fade-in"><p style="color: var(--danger);">Erro ao carregar ranking. Verifique sua conexão.</p></div>`;
+    }
+}
+
+// Funções globais para abrir e fechar o modal
+window.abrirDetalhesRanking = function(uid, tipo) {
+    const usuario = listaGlobalUsuarios.find(u => u.uid === uid);
+    if (!usuario) return;
+
+    const ptsFilter = tipo === 'cravadas' ? 3 : 1;
+    const corDestaque = tipo === 'cravadas' ? 'var(--success)' : '#f59e0b';
+
+    const svgAlvo = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 5px;"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`;
+    const svgCheck = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 5px;"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+    const tituloTipo = tipo === 'cravadas'
+        ? `${svgAlvo} Cravadas (+3 pts)`
+        : `${svgCheck} Acertos Parciais (+1 pt)`;
+    
+    // Filtra os palpites deste usuário que deram essa pontuação
+    const palpitesDoUser = listaGlobalPalpites.filter(p => p.userId === uid && p.pontosObtidos === ptsFilter);
+    
+    let htmlLista = '';
+    if (palpitesDoUser.length === 0) {
+        htmlLista = `<p style="text-align: center; color: var(--muted); font-size: 0.95rem; margin-top: 16px;">Nenhum acerto deste tipo.</p>`;
+    } else {
+        palpitesDoUser.forEach(p => {
+            const jogo = listaGlobalJogos.find(j => j.id === p.jogoId);
+            if (jogo && jogo.encerrado) {
+                htmlLista += `
+                    <div style="background: var(--surface2); padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                        <div style="display: flex; flex-direction: column; gap: 4px;">
+                            <span style="font-size: 0.8rem; color: var(--muted); font-weight: 700; text-transform: uppercase;">${jogo.timeA} x ${jogo.timeB}</span>
+                            <span style="font-size: 0.85rem; color: var(--text);">Placar Real: <strong>${jogo.placarRealA} x ${jogo.placarRealB}</strong></span>
+                        </div>
+                        <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end;">
+                            <span style="font-size: 0.7rem; color: var(--muted); font-weight: 700; text-transform: uppercase; margin-bottom: 2px;">Palpite</span>
+                            <span style="font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; color: ${corDestaque}; letter-spacing: 0.05em; background: var(--surface); padding: 2px 10px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                                ${p.placarA} x ${p.placarB}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }
+        });
+    }
+
+    document.getElementById('modal-ranking-titulo').innerHTML = `
+        <span style="color: var(--text);">${usuario.apelido}</span> <br>
+        <span style="font-size: 0.9rem; color: ${corDestaque}; font-weight: 800; display: inline-flex; align-items: center;">${tituloTipo}</span>
+    `;
+    document.getElementById('modal-ranking-conteudo').innerHTML = htmlLista;
+    document.getElementById('modal-detalhes-ranking').style.display = 'flex';
+}
+
+window.fecharModalRanking = function() {
+    const modal = document.getElementById('modal-detalhes-ranking');
+    if (modal) modal.style.display = 'none';
+}
 
 window.onload = () => {
     iniciarAuthUI();
-    if (!document.getElementById('modal-jogos-usuario')) {
-        const modalHtml = `
-        <div class="modal-overlay" id="modal-jogos-usuario" style="display:none;align-items:flex-end;">
-            <div class="modal-box" style="margin-bottom:0;border-radius:24px 24px 0 0;padding:24px;padding-bottom:40px;max-height:80vh;display:flex;flex-direction:column;width:100%;max-width:480px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-                    <p id="modal-jogos-titulo" style="font-size:1rem;font-weight:700;color:var(--text);margin:0;"></p>
-                    <button onclick="fecharModalJogos()" style="background:var(--surface2);border:none;border-radius:50%;width:32px;height:32px;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                    </button>
-                </div>
-                <div id="modal-jogos-conteudo" style="flex:1;overflow-y:auto;"></div>
-            </div>
-        </div>`;
-        document.body.insertAdjacentHTML('beforeend', modalHtml);
-    }
-    onAuthStateChanged(auth, () => carregarRanking());
+    onAuthStateChanged(auth, () => {
+        carregarRanking();
+    });
 };
