@@ -25,12 +25,27 @@ function formatarData(iso) {
 function jogoJaComecou(dataIso, horario) {
     if (!dataIso || !horario) return false;
     
-    const agora = obterDataReal(); // Se tiver o tempo.js, troque para: obterDataReal();
-    const ano = agora.getFullYear();
-    const mes = String(agora.getMonth() + 1).padStart(2, '0');
-    const dia = String(agora.getDate()).padStart(2, '0');
+    const agora = obterDataReal();
+    
+    const formatter = new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false
+    });
+    
+    const parts = formatter.formatToParts(agora);
+    let ano, mes, dia, hora, minuto;
+    
+    parts.forEach(p => {
+        if(p.type === 'year') ano = p.value;
+        if(p.type === 'month') mes = p.value;
+        if(p.type === 'day') dia = p.value;
+        if(p.type === 'hour') hora = p.value === '24' ? '00' : p.value;
+        if(p.type === 'minute') minuto = p.value;
+    });
+
     const dataHoje = `${ano}-${mes}-${dia}`;
-    const horaAtual = String(agora.getHours()).padStart(2, '0') + ':' + String(agora.getMinutes()).padStart(2, '0');
+    const horaAtual = `${hora}:${minuto}`;
 
     if (dataIso < dataHoje) return true;
     if (dataIso === dataHoje && horaAtual >= horario) return true;
@@ -269,7 +284,8 @@ function renderPalpites() {
     container.innerHTML = html;
 }
 
-window.onload = () => {
+window.onload = async () => {
+    await sincronizarTempoServer();
     iniciarAuthUI();
     onAuthStateChanged(auth, () => {
         loadData();

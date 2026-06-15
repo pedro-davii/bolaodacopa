@@ -1065,8 +1065,12 @@ div#container-jogos, .jogos-grid {
    MOBILE RANKING
 ========================================= */
 @media (max-width: 480px) {
-    .ranking-item > div:first-child { padding: 12px 10px !important; gap: 8px !important; }
-    .posicao-badge  { font-size: 1.2rem !important; width: 24px !important; }
+    /* Corrige o seletor para aplicar o padding no card inteiro, e não apenas no ícone */
+    .ranking-item { padding: 12px 10px !important; gap: 8px !important; }
+    
+    .posicao-badge  { font-size: 1.2rem !important; width: 24px !important; display: flex; align-items: center; justify-content: center; }
+    .posicao-badge svg { max-width: 100%; height: auto; } /* Garante que o SVG não vaze do limite de 24px */
+    
     .avatar-pequeno { width: 36px !important; height: 36px !important; font-size: 1.2rem !important; }
     .ranking-pts    { font-size: 1.4rem !important; }
 }
