@@ -162,28 +162,50 @@ function atualizarOpcoesDeFiltro() {
 }
 
 window.aplicarFiltrosUI = function() {
-    const chkGrupos = document.querySelectorAll('.chk-grupo');
     const chkDatas = document.querySelectorAll('.chk-data');
-
-    gruposSelecionados = Array.from(chkGrupos).filter(el => el.checked).map(el => el.value);
     datasSelecionadas = Array.from(chkDatas).filter(el => el.checked).map(el => el.value);
+    
+    const isTodasDatas = (datasSelecionadas.length === chkDatas.length || datasSelecionadas.length === 0);
+
+    // INTERLIGAÇÃO: Esconde grupos que não jogam nas datas selecionadas
+    const chkLabelsGrupos = document.querySelectorAll('#lista-filtros-grupos .chk-label');
+    chkLabelsGrupos.forEach(label => {
+        const chk = label.querySelector('.chk-grupo');
+        const grupoVal = chk.value;
+        
+        const jogosDoGrupo = jogosDaFase(faseAtiva).filter(j => j.grupo === grupoVal);
+        const hasGame = jogosDoGrupo.some(j => isTodasDatas || datasSelecionadas.includes(j.dataIso));
+
+        if (hasGame) {
+            label.style.display = 'flex';
+        } else {
+            label.style.display = 'none';
+        }
+    });
+
+    // Filtra considerando apenas os grupos que continuaram visíveis
+    const chkGrupos = document.querySelectorAll('.chk-grupo');
+    gruposSelecionados = Array.from(chkGrupos).filter(el => {
+        return el.checked && el.closest('.chk-label').style.display !== 'none';
+    }).map(el => el.value);
 
     // Atualiza checkbox "Todos"
-    const chkTodosGrupos = document.getElementById('chk-todos-grupos');
-    if (chkTodosGrupos) chkTodosGrupos.checked = (gruposSelecionados.length === chkGrupos.length && chkGrupos.length > 0);
-
     const chkTodosDatas = document.getElementById('chk-todos-datas');
-    if (chkTodosDatas) chkTodosDatas.checked = (datasSelecionadas.length === chkDatas.length && chkDatas.length > 0);
+    if (chkTodosDatas) chkTodosDatas.checked = isTodasDatas;
 
-    // Atualiza os rótulos
-    const lblGrupos = document.getElementById('lbl-grupo-sel');
-    if (lblGrupos && chkGrupos.length > 0) {
-        lblGrupos.textContent = gruposSelecionados.length === chkGrupos.length ? 'Todos os Grupos' : `${gruposSelecionados.length} Selecionados`;
-    }
+    const chkTodosGrupos = document.getElementById('chk-todos-grupos');
+    const visiveisGrupos = Array.from(chkGrupos).filter(el => el.closest('.chk-label').style.display !== 'none');
+    if (chkTodosGrupos) chkTodosGrupos.checked = (gruposSelecionados.length === visiveisGrupos.length && visiveisGrupos.length > 0);
 
+    // Atualiza os rótulos textuais
     const lblDatas = document.getElementById('lbl-data-sel');
     if (lblDatas && chkDatas.length > 0) {
-        lblDatas.textContent = datasSelecionadas.length === chkDatas.length ? 'Todas as Datas' : `${datasSelecionadas.length} Selecionadas`;
+        lblDatas.textContent = isTodasDatas ? 'Todas as Datas' : `${datasSelecionadas.length} Selecionadas`;
+    }
+
+    const lblGrupos = document.getElementById('lbl-grupo-sel');
+    if (lblGrupos && chkGrupos.length > 0) {
+        lblGrupos.textContent = gruposSelecionados.length === visiveisGrupos.length ? 'Todos os Grupos' : `${gruposSelecionados.length} Selecionados`;
     }
 
     ocultarEncerrados = document.getElementById('toggle-encerrados').checked;
@@ -191,7 +213,12 @@ window.aplicarFiltrosUI = function() {
 }
 
 window.toggleTodosGrupos = function(estado) {
-    document.querySelectorAll('.chk-grupo').forEach(cb => cb.checked = estado);
+    // Marca apenas os que estão visíveis
+    document.querySelectorAll('.chk-grupo').forEach(cb => {
+        if (cb.closest('.chk-label').style.display !== 'none') {
+            cb.checked = estado;
+        }
+    });
     aplicarFiltrosUI();
 }
 
@@ -379,9 +406,6 @@ window.salvarPalpite = async function(idJogo, dataIso, horario) {
          return alert("Preencha ambos os placares com números válidos.");
      }
 
-     // RE-CONFERE O BLOQUEIO NO MOMENTO DE SALVAR (não confiar só no estado da tela).
-     // Impede que alguém chame salvarPalpite() direto pelo console do navegador
-     // para contornar os inputs/botões desabilitados.
      if (verificarBloqueio(dataIso, horario)) {
          alert("Não é mais possível salvar: o jogo já começou ou o tempo esgotou.");
          renderFase();

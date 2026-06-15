@@ -4,9 +4,6 @@ import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/fir
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { sincronizarTempoServer, obterDataReal } from "./tempo.js";
 
-// Caso use o sistema de tempo seguro do servidor, descomente a linha abaixo e use obterDataReal() na função jogoJaComecou
-// import { obterDataReal } from "./tempo.js"; 
-
 let todosJogos = [];
 let todosPalpites = [];
 let todosUsuarios = []; 
@@ -95,8 +92,9 @@ function buildFilters() {
 
     let htmlJogos = '';
     todosJogos.forEach(j => {
+        // INJEÇÃO AQUI: data-date na label
         htmlJogos += `
-            <label class="chk-label">
+            <label class="chk-label" data-date="${j.dataIso}">
                 <input type="checkbox" class="chk-jogo" value="${j.id}" checked onchange="aplicarFiltrosPalpites()" style="width:16px; height:16px; accent-color:var(--accent); cursor:pointer;">
                 <span style="font-size:0.95rem; font-weight:500; color:var(--text);">${j.timeA} x ${j.timeB}</span>
             </label>
@@ -118,27 +116,47 @@ function buildFilters() {
 
 window.aplicarFiltrosPalpites = function() {
     const chkDatas = document.querySelectorAll('.chk-data');
-    const chkJogos = document.querySelectorAll('.chk-jogo');
-    const chkUsers = document.querySelectorAll('.chk-user');
-
     datasSelecionadas = Array.from(chkDatas).filter(el => el.checked).map(el => el.value);
-    jogosSelecionados = Array.from(chkJogos).filter(el => el.checked).map(el => el.value);
+    
+    const isTodasDatas = (datasSelecionadas.length === chkDatas.length || datasSelecionadas.length === 0);
+
+    // INTERLIGAÇÃO: Esconde os jogos que não pertencem às datas selecionadas
+    const chkLabelsJogos = document.querySelectorAll('#lista-filtros-jogos .chk-label');
+    chkLabelsJogos.forEach(label => {
+        const dateDoJogo = label.getAttribute('data-date');
+        if (isTodasDatas || datasSelecionadas.includes(dateDoJogo)) {
+            label.style.display = 'flex'; // Mostra o jogo no filtro
+        } else {
+            label.style.display = 'none'; // Esconde o jogo do filtro
+        }
+    });
+
+    // Pega apenas os jogos marcados E que estão visíveis na tela
+    const chkJogos = document.querySelectorAll('.chk-jogo');
+    jogosSelecionados = Array.from(chkJogos).filter(el => {
+        return el.checked && el.closest('.chk-label').style.display !== 'none';
+    }).map(el => el.value);
+
+    const chkUsers = document.querySelectorAll('.chk-user');
     usuariosSelecionados = Array.from(chkUsers).filter(el => el.checked).map(el => el.value);
 
+    // Atualiza checkbox "Todos"
     const chkTodosDatas = document.getElementById('chk-todos-datas');
-    if (chkTodosDatas) chkTodosDatas.checked = (datasSelecionadas.length === chkDatas.length && chkDatas.length > 0);
+    if (chkTodosDatas) chkTodosDatas.checked = isTodasDatas;
 
     const chkTodosJogos = document.getElementById('chk-todos-jogos');
-    if (chkTodosJogos) chkTodosJogos.checked = (jogosSelecionados.length === chkJogos.length && chkJogos.length > 0);
+    const visiveisJogos = Array.from(chkJogos).filter(el => el.closest('.chk-label').style.display !== 'none');
+    if (chkTodosJogos) chkTodosJogos.checked = (jogosSelecionados.length === visiveisJogos.length && visiveisJogos.length > 0);
 
     const chkTodosUsers = document.getElementById('chk-todos-users');
     if (chkTodosUsers) chkTodosUsers.checked = (usuariosSelecionados.length === chkUsers.length && chkUsers.length > 0);
 
+    // Atualiza os rótulos textuais
     const lblDatas = document.getElementById('lbl-data-sel');
-    if (lblDatas && chkDatas.length > 0) lblDatas.textContent = datasSelecionadas.length === chkDatas.length ? 'Todas as Datas' : `${datasSelecionadas.length} Selecionadas`;
+    if (lblDatas && chkDatas.length > 0) lblDatas.textContent = isTodasDatas ? 'Todas as Datas' : `${datasSelecionadas.length} Selecionadas`;
 
     const lblJogos = document.getElementById('lbl-jogos-sel');
-    if (lblJogos && chkJogos.length > 0) lblJogos.textContent = jogosSelecionados.length === chkJogos.length ? 'Todos os Jogos' : `${jogosSelecionados.length} Selecionados`;
+    if (lblJogos && chkJogos.length > 0) lblJogos.textContent = jogosSelecionados.length === visiveisJogos.length ? 'Todos os Jogos' : `${jogosSelecionados.length} Selecionados`;
 
     const lblUsers = document.getElementById('lbl-users-sel');
     if (lblUsers && chkUsers.length > 0) lblUsers.textContent = usuariosSelecionados.length === chkUsers.length ? 'Todos os Participantes' : `${usuariosSelecionados.length} Selecionados`;
@@ -146,9 +164,25 @@ window.aplicarFiltrosPalpites = function() {
     renderPalpites();
 }
 
-window.toggleTodasDatas = function(estado) { document.querySelectorAll('.chk-data').forEach(cb => cb.checked = estado); aplicarFiltrosPalpites(); }
-window.toggleTodosJogos = function(estado) { document.querySelectorAll('.chk-jogo').forEach(cb => cb.checked = estado); aplicarFiltrosPalpites(); }
-window.toggleTodosUsuarios = function(estado) { document.querySelectorAll('.chk-user').forEach(cb => cb.checked = estado); aplicarFiltrosPalpites(); }
+window.toggleTodasDatas = function(estado) { 
+    document.querySelectorAll('.chk-data').forEach(cb => cb.checked = estado); 
+    aplicarFiltrosPalpites(); 
+}
+
+window.toggleTodosJogos = function(estado) { 
+    // Marca apenas os jogos que estão visíveis após o filtro de data
+    document.querySelectorAll('.chk-jogo').forEach(cb => {
+        if (cb.closest('.chk-label').style.display !== 'none') {
+            cb.checked = estado;
+        }
+    });
+    aplicarFiltrosPalpites(); 
+}
+
+window.toggleTodosUsuarios = function(estado) { 
+    document.querySelectorAll('.chk-user').forEach(cb => cb.checked = estado); 
+    aplicarFiltrosPalpites(); 
+}
 
 function renderPalpites() {
     const container = document.getElementById('lista-palpites-geral');
@@ -189,12 +223,26 @@ function renderPalpites() {
         jogosPorData[dataIso].forEach(jogo => {
             const comecou = jogo.encerrado || jogoJaComecou(jogo.dataIso, jogo.horario);
             
+            // Define o cabeçalho e a área do placar dinamicamente se o jogo terminou
+            let headerHtml = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${jogo.horario}`;
+            let placarAreaHtml = `<span class="vs" style="font-size: 1.4rem;">vs</span>`;
+            
+            if (jogo.encerrado) {
+                headerHtml += ` • ENCERRADO`;
+                placarAreaHtml = `
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+                        <span style="font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--accent); font-weight: bold; letter-spacing: 0.05em;">
+                            ${jogo.placarRealA} × ${jogo.placarRealB}
+                        </span>
+                    </div>
+                `;
+            }
+            
             html += `
                 <div class="jogo-card fade-in" style="animation-delay: ${globalIndex * 0.05}s; align-self: start;">
                     <div class="card-header" style="justify-content: center;">
                         <span class="hora-tag">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 
-                            ${jogo.horario}
+                            ${headerHtml}
                         </span>
                     </div>
                     <div class="card-body">
@@ -203,7 +251,7 @@ function renderPalpites() {
                             <span class="time-nome">${jogo.timeA}</span>
                         </div>
                         <div class="placar-area">
-                            <span class="vs" style="font-size: 1.4rem;">vs</span>
+                            ${placarAreaHtml}
                         </div>
                         <div class="time-col">
                             <img class="bandeira" src="${jogo.bandeiraB}" alt="${jogo.timeB}">
@@ -221,7 +269,7 @@ function renderPalpites() {
                         <span style="font-weight: 500;">Os palpites da galera serão revelados<br>no apito inicial (${jogo.horario}).</span>
                     </div>
                 </div>`; // Fechamento .jogo-card
-                return; // Pula a renderização da lista para este jogo
+                return; 
             }
 
             const palpitesDoJogo = todosPalpites.filter(p => p.jogoId === jogo.id);
@@ -283,7 +331,6 @@ function renderPalpites() {
 
     container.innerHTML = html;
 }
-
 window.onload = async () => {
     await sincronizarTempoServer();
     iniciarAuthUI();
