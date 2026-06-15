@@ -196,13 +196,22 @@ window.carregarJogos = async function () {
     });
 };
 
-window.salvarPalpite = async function(idJogo) { 
+window.salvarPalpite = async function(idJogo, dataIso, horario) { 
     const inputA = document.getElementById(`input-${idJogo}-A`); 
     const inputB = document.getElementById(`input-${idJogo}-B`); 
     
     if (!inputA.value || !inputB.value || isNaN(inputA.value) || isNaN(inputB.value)) { 
         return alert("Preencha ambos os placares com números válidos."); 
     } 
+
+    // RE-CONFERE O BLOQUEIO NO MOMENTO DE SALVAR (não confiar só no estado da tela).
+    // Impede que alguém chame salvarPalpite() direto pelo console do navegador
+    // para contornar os inputs/botões desabilitados.
+    if (verificarBloqueio(dataIso, horario)) {
+        alert("Não é mais possível salvar: o jogo já começou ou o tempo esgotou.");
+        carregarJogos();
+        return;
+    }
 
     const btn = document.getElementById(`btn-${idJogo}`); 
     const originalText = btn.textContent; 

@@ -3,35 +3,45 @@ export let tempoRealNoCarregamento = 0;
 export let performanceNoCarregamento = 0;
 
 export async function sincronizarTempoServer() {
+    let timestamp = 0;
+
     try {
-        // Tenta a API primária
-        const response = await fetch("https://worldtimeapi.org/api/timezone/America/Sao_Paulo");
-        if (!response.ok) throw new Error("Falha 1");
-        const data = await response.json();
-        tempoRealNoCarregamento = new Date(data.datetime).getTime();
-    } catch (error) {
+        const r1 = await fetch("https://worldtimeapi.org/api/timezone/America/Sao_Paulo", { cache: 'no-store' });
+        if (!r1.ok) throw new Error("Erro API 1");
+        const d1 = await r1.json();
+        timestamp = new Date(d1.datetime).getTime();
+        console.log("✅ Hora oficial obtida via WorldTimeAPI");
+    } catch (e1) {
         try {
-            // Tenta a API secundária caso a primeira caia
-            const res2 = await fetch("https://timeapi.io/api/Time/current/zone?timeZone=America/Sao_Paulo");
-            if (!res2.ok) throw new Error("Falha 2");
-            const data2 = await res2.json();
-            tempoRealNoCarregamento = new Date(data2.dateTime).getTime();
-        } catch (err2) {
-            console.warn("APIs bloqueadas. Usando hora local como base.");
-            tempoRealNoCarregamento = new Date().getTime();
+            const r2 = await fetch("https://api.binance.com/api/v3/time", { cache: 'no-store' });
+            if (!r2.ok) throw new Error("Erro API 2");
+            const d2 = await r2.json();
+            timestamp = d2.serverTime;
+            console.log("✅ Hora oficial obtida via Binance");
+        } catch (e2) {
+            try {
+                const r3 = await fetch("https://timeapi.io/api/Time/current/zone?timeZone=America/Sao_Paulo", { cache: 'no-store' });
+                if (!r3.ok) throw new Error("Erro API 3");
+                const d3 = await r3.json();
+                timestamp = new Date(d3.dateTime).getTime();
+                console.log("✅ Hora oficial obtida via TimeApi");
+            } catch (e3) {
+                console.error("❌ Todas as APIs de tempo falharam!");
+            }
         }
     }
-    // performance.now() funciona como um cronômetro desde que a página abriu.
-    // É 100% imune a mudanças de hora no celular do usuário!
+
+    if (timestamp === 0) {
+        alert("⚠️ ERRO DE SEGURANÇA: Não foi possível validar a hora oficial com o servidor. Se usa AdBlock, desative-o. A segurança do bolão pode estar comprometida.");
+        timestamp = new Date().getTime(); // Usa a hora local apenas para a página não ficar em branco
+    }
+
+    tempoRealNoCarregamento = timestamp;
     performanceNoCarregamento = performance.now();
 }
 
 export function obterDataReal() {
     if (tempoRealNoCarregamento === 0) return new Date();
-    
-    // Calcula os milissegundos exatos desde que o usuário entrou na página
     const tempoDecorrido = performance.now() - performanceNoCarregamento;
-    
-    // Retorna a hora confiável somada apenas com o tempo de tela
     return new Date(tempoRealNoCarregamento + tempoDecorrido);
 }
