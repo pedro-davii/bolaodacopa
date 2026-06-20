@@ -880,18 +880,17 @@ div#container-jogos, .jogos-grid {
     align-items: center;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 16px;
+    border-radius: 20px; /* Bordas mais arredondadas e modernas */
     padding: 16px 20px;
     gap: 16px;
-    transition:
-        transform var(--dur-normal) var(--ease-out),
-        box-shadow var(--dur-normal) var(--ease-in-out),
-        border-color var(--dur-normal) var(--ease-in-out);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.02); /* Sombra mais sutil */
+    transition: all var(--dur-normal) var(--ease-out);
 }
 
 .ranking-item:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.07);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.08); /* Sombra mais elegante no hover */
+    border-color: rgba(0,0,0,0.05);
 }
 
 .ranking-item.is-me {
@@ -924,16 +923,21 @@ div#container-jogos, .jogos-grid {
     flex: 1;
     display: flex;
     flex-direction: column;
+    justify-content: center;
+    min-width: 0; /* CRÍTICO: Previne que os itens extrapolem o card e o nome suma */
 }
 
 .ranking-nome {
     font-weight: 700;
     color: var(--text);
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 0;
+    flex-wrap: wrap; /* CRÍTICO: Garante que as tags desçam para a próxima linha caso não caibam */
+    gap: 6px 8px; /* Espaço entre o nome e as tags */
+    margin: 0 0 4px 0;
+    line-height: 1.3;
+    word-break: break-word; /* Evita que nomes gigantes quebrem o layout */
 }
 
 .ranking-pts {
@@ -1065,14 +1069,10 @@ div#container-jogos, .jogos-grid {
    MOBILE RANKING
 ========================================= */
 @media (max-width: 480px) {
-    /* Corrige o seletor para aplicar o padding no card inteiro, e não apenas no ícone */
-    .ranking-item { padding: 12px 10px !important; gap: 8px !important; }
-    
-    .posicao-badge  { font-size: 1.2rem !important; width: 24px !important; display: flex; align-items: center; justify-content: center; }
-    .posicao-badge svg { max-width: 100%; height: auto; } /* Garante que o SVG não vaze do limite de 24px */
-    
-    .avatar-pequeno { width: 36px !important; height: 36px !important; font-size: 1.2rem !important; }
-    .ranking-pts    { font-size: 1.4rem !important; }
+    .ranking-item { padding: 14px 12px !important; gap: 12px !important; }
+    .posicao-badge  { font-size: 1.3rem !important; width: 28px !important; }
+    .avatar-pequeno { width: 42px !important; height: 42px !important; font-size: 1.3rem !important; }
+    .ranking-pts    { font-size: 1.6rem !important; }
 }
 
 /* =========================================
@@ -1085,6 +1085,8 @@ body.dark-mode {
     --border:   #475569;
     --text:     #f8fafc;
     --muted:    #94a3b8;
+    /* A SOLUÇÃO AQUI: Escurece o fundo do card "VOCÊ" no modo escuro */
+    --accent-light: rgba(37, 99, 235, 0.15); 
 }
 
 body.dark-mode .auth-card .field input:focus, 

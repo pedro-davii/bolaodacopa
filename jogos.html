@@ -37,6 +37,18 @@
                 mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
             }
         }
+
+        /* Estilos adicionados para o collapse dos filtros */
+        .filtros-ocultos { display: none !important; }
+        .btn-toggle-filtros {
+            width: 100%; max-width: 600px; margin: 0 auto 16px auto; padding: 12px;
+            background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+            color: var(--text); font-weight: bold; cursor: pointer; font-family: inherit; font-size: 0.9rem;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            transition: background 0.2s; box-sizing: border-box;
+        }
+        .btn-toggle-filtros:active { transform: scale(0.98); }
+        .btn-toggle-filtros:hover { background: var(--surface2); }
     </style>
 </head>
 <body>
@@ -78,57 +90,65 @@
     </button>
 </div>
 
-<div style="padding: 0 16px; width: 100%; box-sizing: border-box; display: flex; justify-content: center;">
-    <div class="filters-wrapper">
-        <div class="filter-block">
-            <label class="filter-label">Filtrar por Grupo</label>
-            <details class="filter-dropdown" id="dropdown-grupo">
-                <summary class="filter-control">
-                    <span id="lbl-grupo-sel">Todos os Grupos</span>
-                    <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.3s;"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </summary>
-                <div class="filter-content">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
-                        <span style="font-size: 0.8rem; font-weight: bold; color: var(--muted);">Ações:</span>
-                        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin:0;">
-                            <input type="checkbox" id="chk-todos-grupos" checked onchange="toggleTodosGrupos(this.checked)" style="width:16px; height:16px; accent-color:var(--accent); cursor:pointer;">
-                            <span style="font-size:0.8rem; font-weight:bold; color:var(--text); text-transform:uppercase;">Todos</span>
-                        </label>
+<div style="padding: 0 16px; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center;">
+    
+    <button class="btn-toggle-filtros" onclick="document.getElementById('container-filtros-jogos').classList.toggle('filtros-ocultos')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+        Mostrar / Ocultar Filtros
+    </button>
+
+    <div id="container-filtros-jogos" class="filtros-ocultos" style="width: 100%; max-width: 600px;">
+        <div class="filters-wrapper" style="margin-top: 0;">
+            <div class="filter-block">
+                <label class="filter-label">Filtrar por Grupo</label>
+                <details class="filter-dropdown" id="dropdown-grupo">
+                    <summary class="filter-control">
+                        <span id="lbl-grupo-sel">Todos os Grupos</span>
+                        <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.3s;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </summary>
+                    <div class="filter-content">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
+                            <span style="font-size: 0.8rem; font-weight: bold; color: var(--muted);">Ações:</span>
+                            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin:0;">
+                                <input type="checkbox" id="chk-todos-grupos" checked onchange="toggleTodosGrupos(this.checked)" style="width:16px; height:16px; accent-color:var(--accent); cursor:pointer;">
+                                <span style="font-size:0.8rem; font-weight:bold; color:var(--text); text-transform:uppercase;">Todos</span>
+                            </label>
+                        </div>
+                        <div id="lista-filtros-grupos">
+                            <span style="font-size: 0.85rem; color: var(--muted);">Carregando grupos...</span>
+                        </div>
                     </div>
-                    <div id="lista-filtros-grupos">
-                        <span style="font-size: 0.85rem; color: var(--muted);">Carregando grupos...</span>
+                </details>
+            </div>
+            
+            <div class="filter-block">
+                <label class="filter-label">Filtrar por Data</label>
+                <details class="filter-dropdown" id="dropdown-data">
+                    <summary class="filter-control">
+                        <span id="lbl-data-sel">Todas as Datas</span>
+                        <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.3s;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </summary>
+                    <div class="filter-content">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
+                            <span style="font-size: 0.8rem; font-weight: bold; color: var(--muted);">Ações:</span>
+                            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin:0;">
+                                <input type="checkbox" id="chk-todos-datas" checked onchange="toggleTodasDatas(this.checked)" style="width:16px; height:16px; accent-color:var(--accent); cursor:pointer;">
+                                <span style="font-size:0.8rem; font-weight:bold; color:var(--text); text-transform:uppercase;">Todos</span>
+                            </label>
+                        </div>
+                        <div id="lista-filtros-datas">
+                            <span style="font-size: 0.85rem; color: var(--muted);">Carregando datas...</span>
+                        </div>
                     </div>
-                </div>
-            </details>
-        </div>
-        
-        <div class="filter-block">
-            <label class="filter-label">Filtrar por Data</label>
-            <details class="filter-dropdown" id="dropdown-data">
-                <summary class="filter-control">
-                    <span id="lbl-data-sel">Todas as Datas</span>
-                    <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.3s;"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </summary>
-                <div class="filter-content">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
-                        <span style="font-size: 0.8rem; font-weight: bold; color: var(--muted);">Ações:</span>
-                        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin:0;">
-                            <input type="checkbox" id="chk-todos-datas" checked onchange="toggleTodasDatas(this.checked)" style="width:16px; height:16px; accent-color:var(--accent); cursor:pointer;">
-                            <span style="font-size:0.8rem; font-weight:bold; color:var(--text); text-transform:uppercase;">Todos</span>
-                        </label>
-                    </div>
-                    <div id="lista-filtros-datas">
-                        <span style="font-size: 0.85rem; color: var(--muted);">Carregando datas...</span>
-                    </div>
-                </div>
-            </details>
-        </div>
-        
-        <div style="width: 100%; margin-top: 4px; padding-top: 16px; border-top: 1px dashed var(--border);">
-            <label class="toggle-switch-wrapper">
-                <input type="checkbox" id="toggle-encerrados" onchange="aplicarFiltrosUI()" style="width: 18px; height: 18px; accent-color: var(--accent);">
-                Ocultar jogos já finalizados
-            </label>
+                </details>
+            </div>
+            
+            <div style="width: 100%; margin-top: 4px; padding-top: 16px; border-top: 1px dashed var(--border);">
+                <label class="toggle-switch-wrapper">
+                    <input type="checkbox" id="toggle-encerrados" onchange="aplicarFiltrosUI()" style="width: 18px; height: 18px; accent-color: var(--accent);">
+                    Ocultar jogos já finalizados
+                </label>
+            </div>
         </div>
     </div>
 </div>
