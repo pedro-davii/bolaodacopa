@@ -2,11 +2,43 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Palpites - Bolão da Copa</title>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/theme.js"></script>
     <style>
+        /* Estilos do Menu Carrossel */
+        html, body { overflow-x: hidden; max-width: 100vw; }
+        .tabs-wrapper {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            margin-top: 16px; padding: 0 16px; width: 100%; max-width: 600px;
+            margin-left: auto; margin-right: auto; margin-bottom: 12px; box-sizing: border-box;
+         }
+        .tabs-scroll-area {
+            overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch;
+            scrollbar-width: none; scroll-behavior: smooth; scroll-snap-type: x mandatory;
+             flex: 1 1 0; min-width: 0;
+             -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+            mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+        }
+        .tabs-scroll-area::-webkit-scrollbar { display: none; }
+        .tabs-inner { display: inline-flex; gap: 8px; padding: 4px 10%; }
+        .tab-btn { scroll-snap-align: center; }
+        .nav-arrow {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 50%;
+            width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+            color: var(--accent); cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            flex-shrink: 0; transition: all 0.2s;
+        }
+        .nav-arrow:active { transform: scale(0.90); }
+        @media (max-width: 400px) {
+            .nav-arrow { display: none; }
+            .tabs-scroll-area {
+                -webkit-mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+                mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+            }
+        }
+
         /* Estilos adicionados para o collapse dos filtros */
         .filtros-ocultos { display: none !important; }
         .btn-toggle-filtros {
@@ -39,11 +71,20 @@
     </header>
 
     <main style="max-width: 1200px; width: 100%; margin: 0 auto; padding-top: 16px;">
-        <div class="section-header" style="justify-content: center; position: relative; padding: 12px 0 24px;">
-            <h2 class="section-title bebas texto-gradiente" style="font-size: 2.4rem; letter-spacing: 0.08em; text-transform: uppercase;">Palpites da Galera</h2>
+        <div class="tabs-wrapper" id="tabs-datas-wrapper" style="display: none;">
+            <button class="nav-arrow" onclick="scrollTabsPalpites(-1)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <div class="tabs-scroll-area" id="tabs-scroll-palpites">
+                <div class="tabs-inner" id="tabs-datas-inner">
+                    </div>
+            </div>
+            <button class="nav-arrow" onclick="scrollTabsPalpites(1)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
         </div>
 
-        <div style="padding: 0 16px; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center;">
+        <div id="area-filtros-container" style="padding: 0 16px; width: 100%; box-sizing: border-box; display: none; flex-direction: column; align-items: center;">
             
             <button class="btn-toggle-filtros" onclick="document.getElementById('container-filtros-palpites').classList.toggle('filtros-ocultos')">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
@@ -52,28 +93,7 @@
 
             <div id="container-filtros-palpites" class="filtros-ocultos" style="width: 100%; max-width: 600px; margin-bottom: 16px;">
                 <div class="filters-wrapper" style="margin-top: 0;">
-                    <div class="filter-block">
-                        <label class="filter-label">Filtrar por Data</label>
-                        <details class="filter-dropdown" id="dropdown-data-palpites">
-                            <summary class="filter-control">
-                                <span id="lbl-data-sel">Todas as Datas</span>
-                                <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.3s;"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                            </summary>
-                            <div class="filter-content">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
-                                    <span style="font-size: 0.8rem; font-weight: bold; color: var(--muted);">Ações:</span>
-                                    <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin:0;">
-                                        <input type="checkbox" id="chk-todos-datas" checked onchange="toggleTodasDatas(this.checked)" style="width:16px; height:16px; accent-color:var(--accent); cursor:pointer;">
-                                        <span style="font-size:0.8rem; font-weight:bold; color:var(--text); text-transform:uppercase;">Todos</span>
-                                    </label>
-                                </div>
-                                <div id="lista-filtros-datas">
-                                    <span style="font-size: 0.85rem; color: var(--muted);">Buscando no banco...</span>
-                                </div>
-                            </div>
-                        </details>
-                    </div>
-
+                    
                     <div class="filter-block">
                         <label class="filter-label">Filtrar por Jogo</label>
                         <details class="filter-dropdown" id="dropdown-jogo-palpites">

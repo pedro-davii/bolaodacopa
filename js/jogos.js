@@ -195,7 +195,7 @@ window.aplicarFiltrosUI = function() {
 
     const chkTodosGrupos = document.getElementById('chk-todos-grupos');
     const visiveisGrupos = Array.from(chkGrupos).filter(el => el.closest('.chk-label').style.display !== 'none');
-    if (chkTodosGrupos) chkTodosGrupos.checked = (gruposSelecionados.length === visiveisGrupos.length && visiveisGrupos.length > 0);
+    if (chkTodosGrupos) chkTodosGrupos.checked = (visiveisGrupos.length === 0) || (gruposSelecionados.length === visiveisGrupos.length);
 
     // Atualiza os rótulos textuais
     const lblDatas = document.getElementById('lbl-data-sel');
@@ -251,14 +251,15 @@ async function renderFase() {
 
     container.innerHTML = '<div class="jogos-grid">' + skeletonHTML.repeat(jogos.length) + '</div>';
 
-    let palpitesUsuario = {};
+    // OTIMIZAÇÃO: Cria um Mapa de palpites do usuário antes do loop
+    let palpitesMap = {};
     if (auth && auth.currentUser) {
         try {
             const qPalpites = query(collection(db, "palpites"), where("userId", "==", auth.currentUser.uid));
             const snapPalpites = await getDocs(qPalpites);
             snapPalpites.forEach(doc => {
                 const data = doc.data();
-                palpitesUsuario[data.jogoId] = data;
+                palpitesMap[data.jogoId] = data; // Acesso O(1)
             });
         } catch (e) {
             console.error("Erro ao buscar os palpites:", e);
@@ -284,7 +285,9 @@ async function renderFase() {
 
         porGrupo[grupo].forEach(jogo => {
             const card = document.createElement('div');
-            const palpiteExistente = palpitesUsuario[jogo.id];
+            
+            // OTIMIZAÇÃO: Acesso direto ao mapa, sem percorrer arrays
+            const palpiteExistente = palpitesMap[jogo.id];
             const valA = palpiteExistente ? palpiteExistente.placarA : '';
             const valB = palpiteExistente ? palpiteExistente.placarB : '';
             
@@ -298,7 +301,6 @@ async function renderFase() {
             if (jogo.encerrado && palpiteExistente) {
                 btnText = "JOGO ENCERRADO";
                 const pts = palpiteExistente.pontosObtidos;
-                
                 if (pts === 3) {
                     cardClass += ' acerto-total';
                     headerHtml = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> CRAVOU (+3 PTS)`;
@@ -537,13 +539,55 @@ window.onload = async () => {
         if (todosJogos.length === 0) {
             container.innerHTML = `
                 <div class="empty-state fade-in">
-                    <p>Nenhum jogo encontrado. Verifique as chaves do Firebase.</p>
+                    <p>Nenhum jogo encontrado.</p>
                 </div>`;
             return;
         }
 
+        // --- LÓGICA ATUALIZADA: Detectar fase atual ---
+        // --- LÓGICA ATUALIZADA: Detectar fase atual ---
+        const agora = obterDataReal();
+        const hoje = new Date(agora.getTime() - (3 * 60 * 60 * 1000)).toISOString().split('T')[0];
+        
+        let faseEncontrada = '1'; // Default
+        
+        // 1. Verifica se estamos em alguma Rodada (Fase de Grupos)
+        let emRodada = false;
+        for (const [fase, range] of Object.entries(RODADAS)) {
+            if (hoje >= range.inicio && hoje <= range.fim) {
+                faseEncontrada = fase;
+                emRodada = true;
+                break;
+            }
+        }
+
+        // 2. Se não estiver em rodada, define a fase de mata-mata baseada na data
+        if (!emRodada) {
+            const ultimaRodada = RODADAS['3'].fim;
+            
+            if (hoje > ultimaRodada) {
+                // Lógica de progressão simples:
+                // Se o banco tiver jogos dessas fases, o filtro funcionará automaticamente
+                if (hoje < "2026-07-04") faseEncontrada = '16avos';
+                else if (hoje < "2026-07-08") faseEncontrada = 'oitavas';
+                else if (hoje < "2026-07-12") faseEncontrada = 'quartas';
+                else if (hoje < "2026-07-16") faseEncontrada = 'semis';
+                else faseEncontrada = 'final';
+            }
+        }
+        
+        faseAtiva = faseEncontrada;
+
         updateTabs();
         atualizarOpcoesDeFiltro();
         aplicarFiltrosUI(); 
+        
+        // Centraliza o menu na fase ativa
+        setTimeout(() => {
+            const btnClicado = document.querySelector(`[data-fase="${faseAtiva}"]`);
+            if (btnClicado) {
+                btnClicado.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
+        }, 100);
     });
 };
