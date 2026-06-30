@@ -5,6 +5,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/fi
 import { sincronizarTempoServer, obterDataReal } from "./tempo.js";
 import { getCollectionCached, invalidarCache } from "./cache.js";
 import { skExtrasGrid } from "./skeletons.js";
+import { renderizarBannerPermissao, agendarLembretesJogos } from "./notificacoes.js";
 
 const skeletonHTML = `
     <div class="jogo-card skeleton-card">
@@ -97,10 +98,20 @@ window.carregarJogos = async function () {
     if (jogos.length === 0) {
         container.innerHTML = `
             <div class="empty-state fade-in">
-                <p>Nenhum jogo hoje.<br>Veja todos os palpites em <strong style="color:var(--text)">Jogos</strong>.</p>
+                <div class="empty-state-ill">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="m12 2 2.5 5 5.5.8-4 3.9.9 5.5L12 14.7 7.1 17.2 8 11.7 4 7.8 9.5 7Z"/>
+                    </svg>
+                </div>
+                <h3 class="empty-state-title">Nenhum jogo hoje</h3>
+                <p class="empty-state-desc">Aproveita pra ver os palpites da galera e revisar a estratégia. Toca em <strong style="color:var(--text)">Jogos</strong> pra explorar todas as partidas.</p>
             </div>`;
         return;
     }
+
+    // Agenda lembretes locais para os jogos do dia (se permissão concedida)
+    agendarLembretesJogos(jogos);
 
     // Agora que sabemos quantos jogos tem, o skeleton mostra a QUANTIDADE EXATA!
     container.innerHTML = skeletonHTML.repeat(jogos.length);
@@ -362,7 +373,21 @@ async function carregarPalpitesExtrasGlobal() {
             });
 
         if (extras.length === 0) {
-            container.innerHTML = `<div class="empty-state fade-in"><p>Ninguém preencheu os palpites extras ainda.</p></div>`;
+            container.innerHTML = `
+                <div class="empty-state fade-in">
+                    <div class="empty-state-ill">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                            <path d="M4 22h16"/>
+                            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                        </svg>
+                    </div>
+                    <h3 class="empty-state-title">Ninguém palpitou ainda</h3>
+                    <p class="empty-state-desc">Seja o primeiro a chutar campeão, artilheiro e assistente do torneio.</p>
+                </div>`;
             return;
         }
 
@@ -407,13 +432,13 @@ async function carregarPalpitesExtrasGlobal() {
 window.onload = async () => {
     await sincronizarTempoServer();
     iniciarAuthUI();
-    // Os palpites extras globais não dependem do usuário logado — carrega já
     carregarPalpitesExtrasGlobal();
-    // Jogos: aguarda primeira definição de auth (logado ou não) para mostrar palpites do usuário
     let jaCarregou = false;
     onAuthStateChanged(auth, () => {
         if (jaCarregou) return;
         jaCarregou = true;
         carregarJogos();
+        // Mostra o banner de notificações 1.2s depois para não atrapalhar a primeira impressão
+        setTimeout(() => renderizarBannerPermissao(), 1200);
     });
 };

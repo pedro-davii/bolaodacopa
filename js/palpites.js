@@ -274,7 +274,16 @@ function renderPalpites() {
     });
 
     if (jogosFiltrados.length === 0) {
-        container.innerHTML = `<div class="empty-state fade-in"><p>Nenhum jogo corresponde aos filtros para esta data.</p></div>`;
+        container.innerHTML = `
+            <div class="empty-state fade-in">
+                <div class="empty-state-ill">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                    </svg>
+                </div>
+                <h3 class="empty-state-title">Sem resultados</h3>
+                <p class="empty-state-desc">Nenhum jogo corresponde aos filtros nessa data. Tenta ajustar os filtros ou trocar a data.</p>
+            </div>`;
         return;
     }
 

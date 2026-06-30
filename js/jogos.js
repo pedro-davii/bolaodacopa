@@ -244,7 +244,14 @@ async function renderFase() {
     if (jogos.length === 0) {
         container.innerHTML = `
             <div class="empty-state fade-in" style="border: none; background: transparent;">
-                <p>Nenhum jogo encontrado com estes filtros.</p>
+                <div class="empty-state-ill">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                </div>
+                <h3 class="empty-state-title">Nada encontrado</h3>
+                <p class="empty-state-desc">Nenhum jogo bate com os filtros. Tenta limpar algum filtro pra ver mais resultados.</p>
             </div>`;
         return;
     }
@@ -542,7 +549,16 @@ window.onload = async () => {
         if (todosJogos.length === 0) {
             container.innerHTML = `
                 <div class="empty-state fade-in">
-                    <p>Nenhum jogo encontrado.</p>
+                    <div class="empty-state-ill">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                    </div>
+                    <h3 class="empty-state-title">Sem jogos cadastrados</h3>
+                    <p class="empty-state-desc">O administrador ainda não cadastrou nenhuma partida.</p>
                 </div>`;
             return;
         }
