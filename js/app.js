@@ -88,6 +88,9 @@ window.carregarJogos = async function () {
     const container = document.getElementById('container-jogos');
     invalidarCache("jogos");
 
+    // Skeleton imediato (quantidade provisória) enquanto buscamos os jogos
+    container.innerHTML = skeletonHTML.repeat(2);
+
     const jogos = await fetchJogosDeHoje();
     
     // Se não tiver jogo, mostra a mensagem e encerra a função
@@ -341,17 +344,22 @@ async function carregarPalpitesExtrasGlobal() {
         ]);
 
         const usuarios = {};
-        arrUsers.forEach(d => { usuarios[d.id] = d.apelido || 'Desconhecido'; });
+        arrUsers.forEach(d => { usuarios[d.id] = d; });
 
         const extras = arrExtras
             .filter(d => d.campeao || d.artilheiro || d.assistente)
-            .map(d => ({
-                uid: d.id,
-                apelido: usuarios[d.id] || d.userId || 'Desconhecido',
-                campeao: d.campeao || '',
-                artilheiro: d.artilheiro || '',
-                assistente: d.assistente || ''
-            }));
+            .map(d => {
+                const u = usuarios[d.id] || {};
+                return {
+                    uid: d.id,
+                    apelido: u.apelido || d.userId || 'Desconhecido',
+                    foto: u.foto || null,
+                    corCard: u.corCard || null,
+                    campeao: d.campeao || '',
+                    artilheiro: d.artilheiro || '',
+                    assistente: d.assistente || ''
+                };
+            });
 
         if (extras.length === 0) {
             container.innerHTML = `<div class="empty-state fade-in"><p>Ninguém preencheu os palpites extras ainda.</p></div>`;
@@ -369,10 +377,14 @@ async function carregarPalpitesExtrasGlobal() {
         const cards = extras.map((e, idx) => {
             const inicial = e.apelido.charAt(0).toUpperCase();
             const isMe = uidAtual === e.uid;
+            const avContent = e.foto
+                ? `<img src="${e.foto}" alt="${e.apelido}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`
+                : inicial;
+            const corAttr = e.corCard ? ` data-cor="${e.corCard}"` : '';
             return `
-                <div class="extras-card pop-in ${isMe ? 'is-me' : ''}" style="animation-delay: ${idx * 0.05}s;">
+                <div class="extras-card pop-in ${isMe ? 'is-me' : ''}" style="animation-delay: ${idx * 0.05}s;"${corAttr}>
                     <div class="extras-card-header">
-                        <div class="extras-avatar">${inicial}</div>
+                        <div class="extras-avatar">${avContent}</div>
                         <div class="extras-nome">
                             ${e.apelido}
                             ${isMe ? `<span class="podium-tag-voce" style="margin-left:6px;">VOCÊ</span>` : ''}

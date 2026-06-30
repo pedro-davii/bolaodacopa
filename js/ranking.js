@@ -37,6 +37,8 @@ async function carregarRanking() {
             pontos: d.pontos || 0,
             cravadas: d.cravadas || 0,
             parciais: d.parciais || 0,
+            foto: d.foto || null,
+            corCard: d.corCard || null,
             emChamas: false
         }));
 
@@ -115,10 +117,14 @@ async function carregarRanking() {
                         if (!u) return `<div></div>`;
                         const isCurrentUser = auth.currentUser && auth.currentUser.uid === u.uid;
                         const inicial = u.apelido.charAt(0).toUpperCase();
+                        const avContent = u.foto
+                            ? `<img src="${u.foto}" alt="${u.apelido}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`
+                            : inicial;
+                        const corAttr = u.corCard ? ` data-cor="${u.corCard}"` : '';
                         return `
-                            <div class="retro-podium-spot ${classes[i]} ${isCurrentUser ? 'is-me' : ''} ${u.emChamas ? 'em-chamas' : ''}">
+                            <div class="retro-podium-spot ${classes[i]} ${isCurrentUser ? 'is-me' : ''} ${u.emChamas ? 'em-chamas' : ''}"${corAttr}>
                                 <div class="medal">${medals[i]}</div>
-                                <div class="av">${inicial}</div>
+                                <div class="av">${avContent}</div>
                                 <div class="nome">${u.apelido}${isCurrentUser ? ` <span class="podium-tag-voce">VOCÊ</span>` : ''}</div>
                                 <div class="pts">${u.pontos} pts</div>
                                 <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:center; margin-top:4px;">
@@ -159,11 +165,15 @@ async function carregarRanking() {
             }
 
             const inicial = u.apelido.charAt(0).toUpperCase();
+            const avatarContent = u.foto
+                ? `<img src="${u.foto}" alt="${u.apelido}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`
+                : inicial;
+            const corAttr = u.corCard ? ` data-cor="${u.corCard}"` : '';
 
             listaHtml += `
-                <div class="${rowClass}" style="animation-delay: ${index * 0.04}s;">
+                <div class="${rowClass}" style="animation-delay: ${index * 0.04}s;"${corAttr}>
                     <div class="posicao-badge" style="display: flex; justify-content: center;">${medalhaOuPos}</div>
-                    <div class="avatar-pequeno">${inicial}</div>
+                    <div class="avatar-pequeno">${avatarContent}</div>
                     <div class="ranking-info">
                         <h3 class="ranking-nome">
                             ${u.apelido}

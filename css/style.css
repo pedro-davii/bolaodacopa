@@ -98,8 +98,6 @@ main {
     margin: 0 auto;
 }
 
-main#container-jogos { display: flex; flex-direction: column; justify-content: flex-start; gap: 0; }
-
 /* =========================================
    HEADER (LIQUID GLASS)
 ========================================= */
@@ -1169,10 +1167,11 @@ main, .auth-card, .perfil-card {
 }
 
 /* Cards - staggered rise */
-.jogo-card, .ranking-item {
+.jogo-card:not(.skeleton-card), .ranking-item:not(.skeleton-card) {
     opacity: 0;
     animation: fadeRise var(--dur-slow) var(--ease-out) forwards;
 }
+.jogo-card.skeleton-card, .ranking-item.skeleton-card { opacity: 1; animation: none; }
 
 .jogo-card:nth-child(1),  .ranking-item:nth-child(1)  { animation-delay: 0.04s; }
 .jogo-card:nth-child(2),  .ranking-item:nth-child(2)  { animation-delay: 0.08s; }
@@ -2422,4 +2421,215 @@ body.dark-mode .refresh-floating { background: rgba(30,41,59,0.7); }
         transform: none !important;
     }
     .extras-card:hover, .ranking-item:hover, .jogo-card:hover { transform: none !important; }
+}
+
+/* =========================================
+   PERFIL: AVATAR EDITÁVEL + EDIÇÃO
+========================================= */
+.perfil-avatar-wrapper {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    margin: 0 auto;
+}
+.perfil-avatar-wrapper .perfil-avatar-grande {
+    width: 96px;
+    height: 96px;
+    margin: 0;
+    overflow: hidden;
+}
+.perfil-avatar-edit {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    border: 3px solid var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform var(--dur-fast) var(--ease-spring), background var(--dur-fast) var(--ease-in-out);
+    box-shadow: 0 4px 10px rgba(59,130,246,0.35);
+}
+.perfil-avatar-edit:hover { background: var(--accent-dark); transform: scale(1.1); }
+.perfil-avatar-edit:active { transform: scale(0.92); }
+
+.perfil-edicao {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.perfil-edicao-titulo {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 0.08em;
+    font-size: 1.1rem;
+    color: var(--text);
+    margin: 0;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+}
+.perfil-btn-inline {
+    width: auto !important;
+    padding: 0 18px !important;
+    flex-shrink: 0;
+    margin-top: 0 !important;
+}
+
+/* Grid de cores */
+.cor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+    gap: 10px;
+    margin-top: 4px;
+}
+.cor-opcao {
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--text);
+    transition: transform var(--dur-fast) var(--ease-spring),
+                border-color var(--dur-fast) var(--ease-in-out),
+                background var(--dur-fast) var(--ease-in-out);
+}
+.cor-opcao:hover { transform: translateY(-2px); border-color: var(--c); }
+.cor-opcao.sel {
+    border-color: var(--c);
+    background: color-mix(in srgb, var(--c) 12%, var(--surface2));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 30%, transparent);
+}
+.cor-bola {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--c) 40%, transparent);
+}
+.cor-nome { font-size: 0.7rem; font-weight: 700; color: var(--muted); }
+.cor-opcao.sel .cor-nome { color: var(--text); }
+
+/* =========================================
+   CORES PERSONALIZADAS DO CARD — VERSÃO RICA
+   - Define --c1 (principal) e --c2 (escura) por cor
+   - Aplica gradientes, glow, ring no avatar e barra lateral
+========================================= */
+[data-cor="azul"]      { --c1:#3b82f6; --c2:#1d4ed8; }
+[data-cor="verde"]     { --c1:#10b981; --c2:#047857; }
+[data-cor="roxo"]      { --c1:#8b5cf6; --c2:#6d28d9; }
+[data-cor="rosa"]      { --c1:#ec4899; --c2:#be185d; }
+[data-cor="laranja"]   { --c1:#f97316; --c2:#c2410c; }
+[data-cor="amarelo"]   { --c1:#eab308; --c2:#a16207; }
+[data-cor="vermelho"]  { --c1:#ef4444; --c2:#b91c1c; }
+[data-cor="ciano"]     { --c1:#06b6d4; --c2:#0e7490; }
+[data-cor="esmeralda"] { --c1:#059669; --c2:#065f46; }
+[data-cor="indigo"]    { --c1:#6366f1; --c2:#4338ca; }
+
+/* ---------- RANKING ITEM ---------- */
+.ranking-item[data-cor] {
+    position: relative;
+    background: color-mix(in srgb, var(--c1) 8%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--c1) 35%, var(--border));
+    box-shadow:
+        0 1px 2px rgba(0,0,0,0.04),
+        0 6px 16px color-mix(in srgb, var(--c1) 12%, transparent);
+    overflow: hidden;
+}
+.ranking-item[data-cor]::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 5px;
+    background: var(--c1);
+}
+.ranking-item[data-cor] .avatar-pequeno {
+    background: var(--c1);
+    color: #fff;
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--c1) 45%, transparent);
+    border: 2px solid color-mix(in srgb, var(--c1) 30%, var(--surface));
+}
+.ranking-item[data-cor] .ranking-pts {
+    color: var(--c2);
+}
+.ranking-item[data-cor]:hover {
+    border-color: var(--c1);
+    box-shadow:
+        0 2px 4px rgba(0,0,0,0.05),
+        0 12px 28px color-mix(in srgb, var(--c1) 22%, transparent);
+    transform: translateY(-2px);
+}
+
+/* ---------- PÓDIO ---------- */
+.retro-podium-spot[data-cor] {
+    background: color-mix(in srgb, var(--c1) 12%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--c1) 45%, var(--border));
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--c1) 20%, transparent);
+    position: relative;
+}
+.retro-podium-spot[data-cor] .av {
+    background: var(--c1);
+    color: #fff;
+    box-shadow:
+        0 0 0 3px color-mix(in srgb, var(--c1) 30%, transparent),
+        0 4px 12px color-mix(in srgb, var(--c1) 45%, transparent);
+}
+.retro-podium-spot[data-cor] .pts {
+    color: var(--c2);
+}
+
+/* ---------- EXTRAS CARD ---------- */
+.extras-card[data-cor] {
+    background: color-mix(in srgb, var(--c1) 7%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--c1) 35%, var(--border));
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--c1) 14%, transparent);
+    position: relative;
+    overflow: hidden;
+}
+.extras-card[data-cor] .extras-avatar {
+    background: var(--c1);
+    color: #fff;
+    box-shadow: 0 3px 8px color-mix(in srgb, var(--c1) 40%, transparent);
+}
+.extras-card[data-cor]:hover {
+    border-color: var(--c1);
+    box-shadow: 0 12px 26px color-mix(in srgb, var(--c1) 26%, transparent);
+}
+
+/* Ring branco em avatares com foto, para preservar a cor ao redor */
+.ranking-item[data-cor] .avatar-pequeno img,
+.retro-podium-spot[data-cor] .av img,
+.extras-card[data-cor] .extras-avatar img {
+    border: 2px solid rgba(255,255,255,0.9);
+    box-sizing: border-box;
+}
+
+/* Dark mode: aumenta o tingimento para contrastar com o fundo escuro */
+body.dark-mode .ranking-item[data-cor]     { background: color-mix(in srgb, var(--c1) 16%, var(--surface)); }
+body.dark-mode .retro-podium-spot[data-cor] { background: color-mix(in srgb, var(--c1) 20%, var(--surface)); }
+body.dark-mode .extras-card[data-cor]      { background: color-mix(in srgb, var(--c1) 14%, var(--surface)); }
+body.dark-mode .ranking-item[data-cor] .ranking-pts,
+body.dark-mode .retro-podium-spot[data-cor] .pts {
+    color: color-mix(in srgb, var(--c1) 70%, #fff);
+}
+
+/* Avatares devem cortar imagens redondas */
+.retro-podium-spot .av,
+.avatar-pequeno,
+.extras-avatar {
+    overflow: hidden;
 }

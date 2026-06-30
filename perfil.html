@@ -75,8 +75,14 @@
             <p>Gerencie sua conta</p>
         </div>
         <div class="perfil-card">
-            <div class="perfil-avatar-grande" id="perfil-inicial">?</div>
-            <div>
+            <div class="perfil-avatar-wrapper">
+                <div class="perfil-avatar-grande" id="perfil-inicial">?</div>
+                <button class="perfil-avatar-edit" onclick="document.getElementById('input-foto').click()" aria-label="Trocar foto">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                </button>
+                <input type="file" id="input-foto" accept="image/*" style="display:none;" onchange="trocarFoto(event)">
+            </div>
+            <div style="text-align: center; width: 100%;">
                 <p class="perfil-nome" id="perfil-apelido">—</p>
                 <p class="perfil-email-texto" id="perfil-email">—</p>
             </div>
@@ -85,6 +91,24 @@
                 <span class="pontos-valor display">0</span>
             </div>
         </div>
+
+        <div class="perfil-edicao">
+            <p class="perfil-edicao-titulo">Personalização</p>
+
+            <div class="field">
+                <label>Apelido</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="editar-apelido" maxlength="20" placeholder="Seu apelido">
+                    <button class="btn-primary perfil-btn-inline" id="btn-salvar-apelido" onclick="salvarApelido()">Salvar</button>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Cor do seu card no ranking</label>
+                <div class="cor-grid" id="cor-grid"></div>
+            </div>
+        </div>
+
         <div class="form-group" style="background: transparent; border: none; box-shadow: none; padding: 0;">
             <button class="btn-ghost" onclick="fazerLogout()">Sair da conta</button>
             <button class="btn-danger" onclick="excluirConta()">Excluir minha conta</button>
