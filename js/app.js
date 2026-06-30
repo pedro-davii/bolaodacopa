@@ -65,44 +65,110 @@ function verificarBloqueio(dataIso, horario) {
 
 function getDataHojeISO() {
     const agora = obterDataReal();
-    const ano = agora.getFullYear();
-    const mes = String(agora.getMonth() + 1).padStart(2, '0');
-    const dia = String(agora.getDate()).padStart(2, '0');
-    return `${ano}-${mes}-${dia}`;
+    const fmt = new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+    });
+    const p = {};
+    fmt.formatToParts(agora).forEach(x => { p[x.type] = x.value; });
+    return `${p.year}-${p.month}-${p.day}`;
 }
 
 let unsubJogos = null;
 let unsubPalpites = null;
+let unsubAuth = null;
 let estadoJogos = [];
 let estadoPalpites = {};
+const animandoSalvar = new Set();
+let renderPendente = false;
 
-function inscreverJogosEPalpites(onChange) {
+function valorPlacarInput(jogoId, lado, palpite) {
+    const input = document.getElementById(`input-${jogoId}-${lado}`);
+    if (input && document.activeElement === input) return input.value;
+    if (palpite) {
+        const v = lado === 'A' ? palpite.placarA : palpite.placarB;
+        if (v != null) return v;
+    }
+    if (input && input.value !== '') return input.value;
+    return '';
+}
+
+function textoBotaoSalvar(jogo, palpite) {
+    const bloqueado = verificarBloqueio(jogo.dataIso, jogo.horario) || jogo.encerrado;
+    if (jogo.encerrado && palpite) return 'JOGO ENCERRADO';
+    if (bloqueado) return 'TEMPO ESGOTADO';
+    return palpite ? 'EDITAR PALPITE' : 'SALVAR PALPITE';
+}
+
+function syncPalpitesUI() {
+    estadoJogos.forEach(jogo => {
+        if (animandoSalvar.has(jogo.id)) return;
+        const palpite = estadoPalpites[jogo.id];
+        const inputA = document.getElementById(`input-${jogo.id}-A`);
+        const inputB = document.getElementById(`input-${jogo.id}-B`);
+        const btn = document.getElementById(`btn-${jogo.id}`);
+        if (!inputA || !inputB) return;
+
+        if (palpite) {
+            if (document.activeElement !== inputA) inputA.value = palpite.placarA ?? '';
+            if (document.activeElement !== inputB) inputB.value = palpite.placarB ?? '';
+        }
+        if (btn && !btn.classList.contains('sucesso')) {
+            btn.textContent = textoBotaoSalvar(jogo, palpite);
+        }
+    });
+}
+
+function onJogosChange() {
+    if (animandoSalvar.size > 0) {
+        renderPendente = true;
+        return;
+    }
+    renderJogos();
+}
+
+function onPalpitesChange() {
+    if (!estadoJogos.length) return;
+    const temCards = !!document.querySelector('#container-jogos .jogo-card:not(.skeleton-card)');
+    if (temCards) syncPalpitesUI();
+    else if (!animandoSalvar.size) renderJogos();
+}
+
+function inscreverPalpites(user) {
+    if (unsubPalpites) { unsubPalpites(); unsubPalpites = null; }
+    if (!user) {
+        estadoPalpites = {};
+        if (estadoJogos.length) onPalpitesChange();
+        return;
+    }
+    const qP = query(collection(db, "palpites"), where("userId", "==", user.uid));
+    unsubPalpites = onSnapshot(qP, snap => {
+        const m = {};
+        snap.forEach(d => { const data = d.data(); m[data.jogoId] = data; });
+        estadoPalpites = m;
+        onPalpitesChange();
+    }, e => console.warn("Listener palpites:", e));
+}
+
+function inscreverJogos() {
     if (!db) return;
     const dataHoje = getDataHojeISO();
 
     if (unsubJogos) { unsubJogos(); unsubJogos = null; }
-    if (unsubPalpites) { unsubPalpites(); unsubPalpites = null; }
 
-    // Listener em tempo real dos jogos de hoje
     const qJogos = query(collection(db, "jogos"), where("dataIso", "==", dataHoje));
     unsubJogos = onSnapshot(qJogos, snap => {
         const jogos = [];
         snap.forEach(d => jogos.push({ id: d.id, ...d.data() }));
         jogos.sort((a, b) => (a.horario > b.horario) ? 1 : -1);
         estadoJogos = jogos;
-        onChange();
+        onJogosChange();
     }, e => console.warn("Listener jogos:", e));
+}
 
-    // Listener dos palpites do usuário (se logado)
-    if (auth && auth.currentUser) {
-        const qP = query(collection(db, "palpites"), where("userId", "==", auth.currentUser.uid));
-        unsubPalpites = onSnapshot(qP, snap => {
-            const m = {};
-            snap.forEach(d => { const data = d.data(); m[data.jogoId] = data; });
-            estadoPalpites = m;
-            onChange();
-        }, e => console.warn("Listener palpites:", e));
-    }
+function iniciarListenersHome() {
+    inscreverJogos();
+    inscreverPalpites(auth?.currentUser || null);
 }
 
 let renderizouUmaVez = false;
@@ -134,21 +200,12 @@ function renderJogos() {
         renderizouUmaVez = true;
     }
 
-    // Preserva valores digitados (não-salvos) antes de re-renderizar
-    const valoresPendentes = {};
-    jogos.forEach(j => {
-        const a = document.getElementById(`input-${j.id}-A`);
-        const b = document.getElementById(`input-${j.id}-B`);
-        if (a || b) valoresPendentes[j.id] = { a: a?.value, b: b?.value };
-    });
-
     container.innerHTML = '';
     jogos.forEach((jogo, index) => {
         const card = document.createElement('div');
         const palpiteExistente = palpitesUsuario[jogo.id];
-        const pendente = valoresPendentes[jogo.id] || {};
-        const valA = pendente.a ?? (palpiteExistente ? palpiteExistente.placarA : '');
-        const valB = pendente.b ?? (palpiteExistente ? palpiteExistente.placarB : '');
+        const valA = valorPlacarInput(jogo.id, 'A', palpiteExistente);
+        const valB = valorPlacarInput(jogo.id, 'B', palpiteExistente);
 
         let bloqueado = verificarBloqueio(jogo.dataIso, jogo.horario);
         if (jogo.encerrado) bloqueado = true;
@@ -163,7 +220,7 @@ function renderJogos() {
         } else {
             headerHtml = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Hoje • ${jogo.horario}`;
         }
-        let btnText = bloqueado ? 'TEMPO ESGOTADO' : (palpiteExistente ? 'EDITAR PALPITE' : 'SALVAR PALPITE');
+        let btnText = textoBotaoSalvar(jogo, palpiteExistente);
 
         if (jogo.encerrado && palpiteExistente) {
             btnText = "JOGO ENCERRADO";
@@ -238,8 +295,26 @@ window.carregarJogos = function () {
     const container = document.getElementById('container-jogos');
     if (!container) return;
     if (!estadoJogos.length) container.innerHTML = skeletonHTML.repeat(2);
-    inscreverJogosEPalpites(renderJogos);
+    iniciarListenersHome();
 };
+
+function mostrarAnimacaoSucesso(btn, idJogo) {
+    animandoSalvar.add(idJogo);
+    btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><polyline points="20 6 9 17 4 12"></polyline></svg> SALVO!`;
+    btn.classList.add('sucesso');
+    btn.disabled = true;
+
+    setTimeout(() => {
+        animandoSalvar.delete(idJogo);
+        btn.classList.remove('sucesso');
+        btn.disabled = false;
+        btn.textContent = 'EDITAR PALPITE';
+        if (renderPendente) {
+            renderPendente = false;
+            renderJogos();
+        }
+    }, 2000);
+}
 
 window.salvarPalpite = async function(idJogo, dataIso, horario) { 
     const inputA = document.getElementById(`input-${idJogo}-A`); 
@@ -269,25 +344,22 @@ window.salvarPalpite = async function(idJogo, dataIso, horario) {
         
         const palpiteRef = doc(db, "palpites", `${user.uid}_${idJogo}`); 
         
+        const placarA = parseInt(inputA.value, 10);
+        const placarB = parseInt(inputB.value, 10);
+
         await setDoc(palpiteRef, { 
             userId: user.uid, 
             jogoId: idJogo, 
-            placarA: parseInt(inputA.value), 
-            placarB: parseInt(inputB.value), 
+            placarA,
+            placarB,
             atualizadoEm: serverTimestamp() 
         }, { merge: true }); 
         
         invalidarCache("palpites");
-
-        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><polyline points="20 6 9 17 4 12"></polyline></svg> SALVO!`;
-        btn.classList.add('sucesso'); 
-        
-        setTimeout(() => { 
-            btn.textContent = "EDITAR PALPITE"; 
-            btn.disabled = false; 
-            btn.classList.remove('sucesso'); 
-            // BUG CORRIGIDO: Removida a linha que transformava o botão em "fantasma" branco
-        }, 2000); 
+        estadoPalpites[idJogo] = { userId: user.uid, jogoId: idJogo, placarA, placarB };
+        inputA.value = placarA;
+        inputB.value = placarB;
+        mostrarAnimacaoSucesso(btn, idJogo);
 
     } catch (error) { 
         console.error("Erro ao salvar:", error); 
@@ -461,11 +533,15 @@ window.onload = async () => {
     await sincronizarTempoServer();
     iniciarAuthUI();
     carregarPalpitesExtrasGlobal();
-    let jaCarregou = false;
-    onAuthStateChanged(auth, () => {
-        if (jaCarregou) return;
-        jaCarregou = true;
-        carregarJogos();
-        setTimeout(() => renderizarBannerPermissao(), 1200);
+    carregarJogos();
+
+    if (unsubAuth) unsubAuth();
+    let bannerMostrado = false;
+    unsubAuth = onAuthStateChanged(auth, (user) => {
+        inscreverPalpites(user || null);
+        if (user && !bannerMostrado) {
+            bannerMostrado = true;
+            setTimeout(() => renderizarBannerPermissao(), 1200);
+        }
     });
 };
