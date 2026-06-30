@@ -1,20 +1,30 @@
-// Verifica tema salvo ou a preferência do sistema (se o celular do usuário já usa dark mode)
-const temaSalvo = localStorage.getItem('tema');
-const prefereDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-const isDarkMode = temaSalvo === 'dark' || (!temaSalvo && prefereDark);
+(function aplicarTemaInicial() {
+    const temaSalvo = localStorage.getItem('tema');
+    const prefereDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const isDarkMode = temaSalvo === 'dark' || (!temaSalvo && prefereDark);
 
-// Evita o piscar de tela branca aplicando imediatamente no HTML
-if (isDarkMode) {
-    document.documentElement.classList.add('dark-mode');
-}
-
-// Aplica no body assim que ele existir na tela e configura o ícone
-document.addEventListener("DOMContentLoaded", () => {
     if (isDarkMode) {
-        document.body.classList.add('dark-mode');
+        document.documentElement.classList.add('dark-mode');
     }
-    aplicarIconeTema(false); // false para não animar no load inicial
-});
+
+    // Aplica no <body> assim que ele existir, evitando flash sem esperar DOMContentLoaded
+    const aplicarBody = () => {
+        if (!document.body) return false;
+        if (isDarkMode) document.body.classList.add('dark-mode');
+        return true;
+    };
+    if (!aplicarBody()) {
+        const obs = new MutationObserver(() => {
+            if (aplicarBody()) obs.disconnect();
+        });
+        obs.observe(document.documentElement, { childList: true });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        aplicarBody();
+        aplicarIconeTema(false);
+    });
+})();
 
 window.toggleDarkMode = function() {
     const isDarkAtual = document.body.classList.contains('dark-mode');
@@ -26,6 +36,30 @@ window.toggleDarkMode = function() {
     localStorage.setItem('tema', isDarkNovo ? 'dark' : 'light');
     aplicarIconeTema(true); // true para animar a troca
 };
+
+// Pré-popula cache do header antes do DOMContentLoaded para evitar flash de "Visitante"
+(function preAplicarHeader() {
+    let cache = null;
+    try {
+        const raw = sessionStorage.getItem('header:user');
+        cache = raw ? JSON.parse(raw) : null;
+    } catch {}
+    if (!cache) return;
+
+    const aplicar = () => {
+        const a = document.getElementById('header-apelido');
+        const p = document.getElementById('header-pontos');
+        if (a && cache.apelido) a.textContent = cache.apelido;
+        if (p && cache.pontos != null) p.textContent = `${cache.pontos} pts`;
+    };
+
+    const tentar = () => { if (document.getElementById('header-apelido')) { aplicar(); return true; } return false; };
+    if (!tentar()) {
+        const obs = new MutationObserver(() => { if (tentar()) obs.disconnect(); });
+        obs.observe(document.documentElement, { childList: true, subtree: true });
+        document.addEventListener('DOMContentLoaded', () => { aplicar(); obs.disconnect(); }, { once: true });
+    }
+})();
 
 window.aplicarIconeTema = function(animar = false) {
     const isDark = document.body.classList.contains('dark-mode');

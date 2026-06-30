@@ -533,7 +533,10 @@ window.onload = async () => {
     await sincronizarTempoServer();
     iniciarAuthUI();
     
+    let jaCarregou = false;
     onAuthStateChanged(auth, async () => {
+        if (jaCarregou) return;
+        jaCarregou = true;
         todosJogos = await fetchTodosJogos();
 
         if (todosJogos.length === 0) {

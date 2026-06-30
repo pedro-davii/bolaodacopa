@@ -395,7 +395,10 @@ function renderPalpites() {
 window.onload = async () => {
     await sincronizarTempoServer();
     iniciarAuthUI();
+    let jaCarregou = false;
     onAuthStateChanged(auth, () => {
+        if (jaCarregou) return;
+        jaCarregou = true;
         loadData();
     });
 };

@@ -1,6 +1,6 @@
 import { iniciarAuthUI } from "./auth-ui.js";
 import { db, auth } from "./firebase.js";
-import { collection, getDocs, query, orderBy, doc, setDoc, getDoc, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { collection, getDocs, query, doc, setDoc, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { sincronizarTempoServer, obterDataReal } from "./tempo.js";
 import { getCollectionCached, invalidarCache } from "./cache.js";
@@ -259,109 +259,6 @@ window.salvarPalpite = async function(idJogo, dataIso, horario) {
     } 
 }
 
-const DATA_INICIO_COPA = "2026-06-11"; 
-const HORA_INICIO_COPA = "16:00"; 
-
-async function carregarPalpitesExtras() {
-    if (!auth || !auth.currentUser) return;
-    const user = auth.currentUser;
-    try {
-        const docRef = doc(db, "palpitesExtras", user.uid);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-            const dados = docSnap.data();
-            document.getElementById('palpite-campeao').value = dados.campeao || "";
-            document.getElementById('palpite-artilheiro').value = dados.artilheiro || "";
-            document.getElementById('palpite-assistente').value = dados.assistente || "";
-            const btn = document.getElementById('btn-salvar-extras');
-            if (btn && !btn.disabled) btn.textContent = "EDITAR PALPITES";
-        }
-        
-        const agora = obterDataReal();
-        const ano = agora.getFullYear();
-        const mes = String(agora.getMonth() + 1).padStart(2, '0');
-        const dia = String(agora.getDate()).padStart(2, '0');
-        const hora = String(agora.getHours()).padStart(2, '0');
-        const minuto = String(agora.getMinutes()).padStart(2, '0');
-        const dataHoraAtual = `${ano}-${mes}-${dia}T${hora}:${minuto}`;
-        const dataHoraLimite = `${DATA_INICIO_COPA}T${HORA_INICIO_COPA}`;
-        
-        if (dataHoraAtual >= dataHoraLimite) bloquearPalpitesExtras();
-    } catch (e) {
-        console.error("Erro ao carregar palpites de torneio:", e);
-    }
-}
-
-function bloquearPalpitesExtras() {
-    ['palpite-campeao', 'palpite-artilheiro', 'palpite-assistente'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) { el.disabled = true; el.style.opacity = "0.6"; el.style.cursor = "not-allowed"; }
-    });
-    const btn = document.getElementById('btn-salvar-extras');
-    if (btn) {
-        btn.disabled = true; btn.textContent = "TEMPO ESGOTADO";
-        btn.style.background = "var(--surface2)"; btn.style.color = "var(--muted)";
-        btn.style.boxShadow = "none"; btn.style.cursor = "not-allowed";
-    }
-}
-
-window.salvarPalpitesExtras = async function() {
-    const btn = document.getElementById('btn-salvar-extras');
-    const textoOriginal = btn.textContent;
-    
-    const agora = obterDataReal();
-    const ano = agora.getFullYear();
-    const mes = String(agora.getMonth() + 1).padStart(2, '0');
-    const dia = String(agora.getDate()).padStart(2, '0');
-    const hora = String(agora.getHours()).padStart(2, '0');
-    const minuto = String(agora.getMinutes()).padStart(2, '0');
-    
-    const dataHoraAtual = `${ano}-${mes}-${dia}T${hora}:${minuto}`;
-    const dataHoraLimite = `${DATA_INICIO_COPA}T${HORA_INICIO_COPA}`;
-    
-    if (dataHoraAtual >= dataHoraLimite) {
-        btn.textContent = "ESGOTADO!"; btn.classList.add('erro');
-        setTimeout(() => bloquearPalpitesExtras(), 2000);
-        return;
-    }
-
-    const user = auth && auth.currentUser;
-    if (!user) {
-        btn.textContent = "FAÇA LOGIN ANTES!"; btn.classList.add('erro');
-        setTimeout(() => { btn.textContent = textoOriginal; btn.classList.remove('erro'); }, 3000);
-        return;
-    }
-
-    const campeao = document.getElementById('palpite-campeao').value.trim();
-    const artilheiro = document.getElementById('palpite-artilheiro').value.trim();
-    const assistente = document.getElementById('palpite-assistente').value.trim();
-
-    if (!campeao && !artilheiro && !assistente) {
-        btn.textContent = "PREENCHA AO MENOS UM!"; btn.classList.add('erro');
-        setTimeout(() => { btn.textContent = textoOriginal; btn.classList.remove('erro'); }, 2000);
-        return;
-    }
-
-    btn.textContent = "A guardar...";
-
-    try {
-        const palpiteRef = doc(db, "palpitesExtras", user.uid);
-        await setDoc(palpiteRef, {
-            userId: user.uid, campeao: campeao, artilheiro: artilheiro, assistente: assistente, atualizadoEm: new Date().toISOString()
-        }, { merge: true });
-
-        invalidarCache("palpitesExtras");
-
-        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><polyline points="20 6 9 17 4 12"/></svg> SALVO!`;
-        btn.classList.add('sucesso');
-        setTimeout(() => { btn.textContent = "EDITAR PALPITES"; btn.classList.remove('sucesso'); }, 3000);
-    } catch (error) {
-        console.error("Erro ao guardar palpites de torneio:", error);
-        btn.textContent = "ERRO!"; btn.classList.add('erro');
-        setTimeout(() => { btn.textContent = textoOriginal; btn.classList.remove('erro'); }, 3000);
-    }
-}
-
 window.verEstatisticas = async function(idJogo, timeA, timeB) {
     const divStats = document.getElementById(`stats-${idJogo}`);
     
@@ -496,10 +393,15 @@ async function carregarPalpitesExtrasGlobal() {
 }
 
 window.onload = async () => {
-    await sincronizarTempoServer(); // Sincroniza a hora real antes de tudo
+    await sincronizarTempoServer();
     iniciarAuthUI();
+    // Os palpites extras globais não dependem do usuário logado — carrega já
+    carregarPalpitesExtrasGlobal();
+    // Jogos: aguarda primeira definição de auth (logado ou não) para mostrar palpites do usuário
+    let jaCarregou = false;
     onAuthStateChanged(auth, () => {
+        if (jaCarregou) return;
+        jaCarregou = true;
         carregarJogos();
-        carregarPalpitesExtrasGlobal();
     });
 };

@@ -39,6 +39,19 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; }
 
+html { background-color: var(--dark); }
+html.dark-mode {
+    --dark:     #0f172a;
+    --surface:  #1e293b;
+    --surface2: #334155;
+    --border:   #475569;
+    --text:     #f8fafc;
+    --muted:    #94a3b8;
+    --accent-light: rgba(37, 99, 235, 0.15);
+    color-scheme: dark;
+    background-color: #0f172a;
+}
+
 body {
     background-color: var(--dark);
     font-family: 'DM Sans', sans-serif;
@@ -48,6 +61,7 @@ body {
     display: flex;
     flex-direction: column;
     padding-bottom: 100px;
+    transition: background-color var(--dur-normal) var(--ease-in-out), color var(--dur-normal) var(--ease-in-out);
 }
 
 input[type="number"]::-webkit-inner-spin-button, 
@@ -1139,13 +1153,6 @@ body.dark-mode .jogo-card.acerto-parcial .placar-input { background: var(--surfa
 /* Spin */
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* Pulse (skeleton) */
-@keyframes skeletonPulse {
-    0%   { opacity: 1;   }
-    50%  { opacity: 0.4; }
-    100% { opacity: 1;   }
-}
-
 /* Subtle bar fill */
 @keyframes barGrad {
     0%   { background-position: 0% 100%; }
@@ -1191,9 +1198,14 @@ main, .auth-card, .perfil-card {
 
 /* SKELETON */
 .skeleton {
-    background: var(--surface2);
-    animation: skeletonPulse 1.6s ease-in-out infinite;
+    background: linear-gradient(90deg, var(--surface2) 0%, var(--border) 50%, var(--surface2) 100%);
+    background-size: 200% 100%;
+    animation: skeletonShimmer 1.4s ease-in-out infinite;
     border-radius: 6px;
+}
+@keyframes skeletonShimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
 }
 .skeleton-text   { height: 16px; margin: 4px auto; border-radius: 8px; }
 .skeleton-avatar { width: 40px; height: 40px; border-radius: 50%; margin: 0 auto 8px; }

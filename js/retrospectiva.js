@@ -725,7 +725,10 @@ function renderGraficos(d) {
 
 window.onload = () => {
     iniciarAuthUI();
+    let jaCarregou = false;
     onAuthStateChanged(auth, () => {
+        if (jaCarregou) return;
+        jaCarregou = true;
         carregarRetrospectiva();
     });
 };
