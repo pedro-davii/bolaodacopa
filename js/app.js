@@ -1,6 +1,6 @@
 import { iniciarAuthUI } from "./auth-ui.js";
 import { db, auth } from "./firebase.js";
-import { collection, getDocs, query, doc, setDoc, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { collection, getDocs, query, doc, setDoc, where, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { sincronizarTempoServer, obterDataReal } from "./tempo.js";
 import { getCollectionCached, invalidarCache } from "./cache.js";
@@ -63,38 +63,56 @@ function verificarBloqueio(dataIso, horario) {
     return false;
 }
 
-async function fetchJogosDeHoje() {
-    if (!db) return [];
-    
+function getDataHojeISO() {
     const agora = obterDataReal();
     const ano = agora.getFullYear();
     const mes = String(agora.getMonth() + 1).padStart(2, '0');
     const dia = String(agora.getDate()).padStart(2, '0');
-    const dataHoje = `${ano}-${mes}-${dia}`;
-    
-    try {
-        const q = query(collection(db, "jogos"), where("dataIso", "==", dataHoje));
-        const snapshot = await getDocs(q);
+    return `${ano}-${mes}-${dia}`;
+}
+
+let unsubJogos = null;
+let unsubPalpites = null;
+let estadoJogos = [];
+let estadoPalpites = {};
+
+function inscreverJogosEPalpites(onChange) {
+    if (!db) return;
+    const dataHoje = getDataHojeISO();
+
+    if (unsubJogos) { unsubJogos(); unsubJogos = null; }
+    if (unsubPalpites) { unsubPalpites(); unsubPalpites = null; }
+
+    // Listener em tempo real dos jogos de hoje
+    const qJogos = query(collection(db, "jogos"), where("dataIso", "==", dataHoje));
+    unsubJogos = onSnapshot(qJogos, snap => {
         const jogos = [];
-        snapshot.forEach(doc => jogos.push({ id: doc.id, ...doc.data() }));
+        snap.forEach(d => jogos.push({ id: d.id, ...d.data() }));
         jogos.sort((a, b) => (a.horario > b.horario) ? 1 : -1);
-        return jogos;
-    } catch (error) {
-        console.error("Erro ao buscar jogos:", error);
-        return [];
+        estadoJogos = jogos;
+        onChange();
+    }, e => console.warn("Listener jogos:", e));
+
+    // Listener dos palpites do usuário (se logado)
+    if (auth && auth.currentUser) {
+        const qP = query(collection(db, "palpites"), where("userId", "==", auth.currentUser.uid));
+        unsubPalpites = onSnapshot(qP, snap => {
+            const m = {};
+            snap.forEach(d => { const data = d.data(); m[data.jogoId] = data; });
+            estadoPalpites = m;
+            onChange();
+        }, e => console.warn("Listener palpites:", e));
     }
 }
 
-window.carregarJogos = async function () {
+let renderizouUmaVez = false;
+
+function renderJogos() {
     const container = document.getElementById('container-jogos');
-    invalidarCache("jogos");
+    if (!container) return;
+    const jogos = estadoJogos;
+    const palpitesUsuario = estadoPalpites;
 
-    // Skeleton imediato (quantidade provisória) enquanto buscamos os jogos
-    container.innerHTML = skeletonHTML.repeat(2);
-
-    const jogos = await fetchJogosDeHoje();
-    
-    // Se não tiver jogo, mostra a mensagem e encerra a função
     if (jogos.length === 0) {
         container.innerHTML = `
             <div class="empty-state fade-in">
@@ -107,41 +125,44 @@ window.carregarJogos = async function () {
                 <h3 class="empty-state-title">Nenhum jogo hoje</h3>
                 <p class="empty-state-desc">Aproveita pra ver os palpites da galera e revisar a estratégia. Toca em <strong style="color:var(--text)">Jogos</strong> pra explorar todas as partidas.</p>
             </div>`;
+        renderizouUmaVez = true;
         return;
     }
 
-    // Agenda lembretes locais para os jogos do dia (se permissão concedida)
-    agendarLembretesJogos(jogos);
-
-    // Agora que sabemos quantos jogos tem, o skeleton mostra a QUANTIDADE EXATA!
-    container.innerHTML = skeletonHTML.repeat(jogos.length);
-    
-    let palpitesUsuario = {};
-    if (auth && auth.currentUser) {
-        try {
-            const qPalpites = query(collection(db, "palpites"), where("userId", "==", auth.currentUser.uid));
-            const snapPalpites = await getDocs(qPalpites);
-            snapPalpites.forEach(doc => {
-                const data = doc.data();
-                palpitesUsuario[data.jogoId] = data;
-            });
-        } catch (e) {
-            console.error("Erro ao buscar os palpites do usuário:", e);
-        }
+    if (!renderizouUmaVez) {
+        agendarLembretesJogos(jogos);
+        renderizouUmaVez = true;
     }
-    
+
+    // Preserva valores digitados (não-salvos) antes de re-renderizar
+    const valoresPendentes = {};
+    jogos.forEach(j => {
+        const a = document.getElementById(`input-${j.id}-A`);
+        const b = document.getElementById(`input-${j.id}-B`);
+        if (a || b) valoresPendentes[j.id] = { a: a?.value, b: b?.value };
+    });
+
     container.innerHTML = '';
     jogos.forEach((jogo, index) => {
         const card = document.createElement('div');
         const palpiteExistente = palpitesUsuario[jogo.id];
-        const valA = palpiteExistente ? palpiteExistente.placarA : '';
-        const valB = palpiteExistente ? palpiteExistente.placarB : '';
-        
+        const pendente = valoresPendentes[jogo.id] || {};
+        const valA = pendente.a ?? (palpiteExistente ? palpiteExistente.placarA : '');
+        const valB = pendente.b ?? (palpiteExistente ? palpiteExistente.placarB : '');
+
         let bloqueado = verificarBloqueio(jogo.dataIso, jogo.horario);
         if (jogo.encerrado) bloqueado = true;
-        
+
         let cardClass = 'jogo-card fade-in';
-        let headerHtml = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Hoje • ${jogo.horario}`;
+        let headerHtml;
+        if (jogo.aoVivo) {
+            cardClass += ' ao-vivo';
+            const pa = jogo.placarRealA ?? 0;
+            const pb = jogo.placarRealB ?? 0;
+            headerHtml = `<span class="live-dot"></span> AO VIVO • ${pa} × ${pb}`;
+        } else {
+            headerHtml = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Hoje • ${jogo.horario}`;
+        }
         let btnText = bloqueado ? 'TEMPO ESGOTADO' : (palpiteExistente ? 'EDITAR PALPITE' : 'SALVAR PALPITE');
 
         if (jogo.encerrado && palpiteExistente) {
@@ -211,6 +232,13 @@ window.carregarJogos = async function () {
         `;
         container.appendChild(card);
     });
+}
+
+window.carregarJogos = function () {
+    const container = document.getElementById('container-jogos');
+    if (!container) return;
+    if (!estadoJogos.length) container.innerHTML = skeletonHTML.repeat(2);
+    inscreverJogosEPalpites(renderJogos);
 };
 
 window.salvarPalpite = async function(idJogo, dataIso, horario) { 
@@ -438,7 +466,6 @@ window.onload = async () => {
         if (jaCarregou) return;
         jaCarregou = true;
         carregarJogos();
-        // Mostra o banner de notificações 1.2s depois para não atrapalhar a primeira impressão
         setTimeout(() => renderizarBannerPermissao(), 1200);
     });
 };

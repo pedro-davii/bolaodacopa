@@ -2748,6 +2748,39 @@ body.dark-mode .retro-podium-spot[data-cor] .pts {
 }
 
 /* =========================================
+   JOGO AO VIVO
+========================================= */
+.jogo-card.ao-vivo {
+    border-color: #ef4444;
+    background: linear-gradient(180deg, rgba(239,68,68,0.05), transparent 60%), var(--surface);
+    box-shadow: 0 8px 20px rgba(239,68,68,0.12);
+}
+.jogo-card.ao-vivo .hora-tag {
+    color: #ef4444;
+    font-weight: var(--fw-black);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.live-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 0 0 rgba(239,68,68,0.5);
+    animation: livePulse 1.4s ease-out infinite;
+}
+@keyframes livePulse {
+    0%   { box-shadow: 0 0 0 0 rgba(239,68,68,0.6); }
+    70%  { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
+    100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+}
+body.dark-mode .jogo-card.ao-vivo {
+    background: linear-gradient(180deg, rgba(239,68,68,0.10), transparent 60%), var(--surface);
+}
+
+/* =========================================
    EMPTY STATES ILUSTRADOS
 ========================================= */
 .empty-state {

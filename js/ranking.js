@@ -1,7 +1,8 @@
 import { iniciarAuthUI } from "./auth-ui.js";
-import { auth } from "./firebase.js";
+import { auth, db } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-import { getCollectionCached } from "./cache.js";
+import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { getCollectionCached, invalidarCache } from "./cache.js";
 import { skRanking } from "./skeletons.js";
 
 // Variáveis globais para armazenar os dados e usar no modal
@@ -288,5 +289,13 @@ window.onload = () => {
         if (jaCarregou) return;
         jaCarregou = true;
         carregarRanking();
+
+        // Listener em tempo real: re-renderiza o ranking quando qualquer usuário/jogo mudar
+        if (db) {
+            onSnapshot(collection(db, "usuarios"), () => {
+                invalidarCache("usuarios");
+                carregarRanking();
+            }, e => console.warn("Listener ranking:", e));
+        }
     });
 };
