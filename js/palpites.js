@@ -3,6 +3,7 @@ import { db, auth } from "./firebase.js";
 import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { sincronizarTempoServer, obterDataReal } from "./tempo.js";
+import { skPalpitesGeral } from "./skeletons.js";
 
 let todosJogos = [];
 let todosPalpites = [];
@@ -56,7 +57,7 @@ function jogoJaComecou(dataIso, horario) {
 
 async function loadData() {
     const container = document.getElementById('lista-palpites-geral');
-    container.innerHTML = '<div class="loading-state fade-in"><svg class="spinner" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10"/></svg><span>Carregando palpites...</span></div>';
+    container.innerHTML = skPalpitesGeral(3);
 
     try {
         const qJogos = query(collection(db, "jogos"), orderBy("dataIso", "asc"));

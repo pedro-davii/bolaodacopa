@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bolão da Copa</title>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/theme.js"></script>
 </head>
@@ -26,18 +30,17 @@
     </div>
 </header>
 
-<main>
-    <div class="section-header" style="justify-content: center; position: relative; padding: 12px 0 16px;">
-        <h2 class="section-title bebas texto-gradiente" style="font-size: 2.4rem; letter-spacing: 0.08em; text-transform: uppercase;">Jogos de Hoje</h2>
-        <button class="refresh-btn" onclick="carregarJogos()" style="position: absolute; right: 0;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21v-5h5"/></svg>
-        </button>
-    </div>
-    
-    <!-- CONTAINER VAZIO: O JavaScript vai injetar o Skeleton aqui -->
+<main style="padding-top: 16px;">
+    <button class="refresh-btn refresh-floating" onclick="carregarJogos()" aria-label="Atualizar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21v-5h5"/></svg>
+    </button>
+
     <div id="container-jogos"></div>
 
-    
+    <div class="section-header" style="justify-content: center; position: relative; padding: 32px 0 16px;">
+        <h2 class="section-title bebas texto-gradiente" style="font-size: 2rem; letter-spacing: 0.08em; text-transform: uppercase;">Palpites Extras</h2>
+    </div>
+    <div id="container-extras"></div>
 </main>
 
 <nav>
@@ -57,6 +60,10 @@
         <li class="nav-item" onclick="location.href='ranking.html'">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
             <span>Ranking</span>
+        </li>
+        <li class="nav-item" onclick="location.href='retrospectiva.html'">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></svg>
+            <span>Retrô</span>
         </li>
     </ul>
 </nav>

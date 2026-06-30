@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Ranking - Bolão da Copa</title>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/theme.js"></script>
 </head>
@@ -26,17 +28,8 @@
     </div>
 </header>
 
-<main style="max-width: 800px; margin: 0 auto; width: 100%;">
-    <div class="section-header" style="justify-content: center; position: relative; padding: 12px 0 24px;">
-        <h2 class="section-title bebas texto-gradiente" style="font-size: 2.4rem; letter-spacing: 0.08em; text-transform: uppercase;">Classificação Geral</h2>
-    </div>
-
-    <div id="container-ranking" class="ranking-list">
-        <div class="loading-state">
-            <svg class="spinner" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg>
-            <span>A carregar ranking...</span>
-        </div>
-    </div>
+<main style="max-width: 800px; margin: 0 auto; width: 100%; padding-top: 16px;">
+    <div id="container-ranking" class="ranking-wrap"></div>
 </main>
 
 <nav>
@@ -56,6 +49,10 @@
         <li class="nav-item ativo">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
             <span>Ranking</span>
+        </li>
+        <li class="nav-item" onclick="location.href='retrospectiva.html'">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></svg>
+            <span>Retrô</span>
         </li>
     </ul>
 </nav>

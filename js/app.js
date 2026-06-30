@@ -3,6 +3,8 @@ import { db, auth } from "./firebase.js";
 import { collection, getDocs, query, orderBy, doc, setDoc, getDoc, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { sincronizarTempoServer, obterDataReal } from "./tempo.js";
+import { getCollectionCached, invalidarCache } from "./cache.js";
+import { skExtrasGrid } from "./skeletons.js";
 
 const skeletonHTML = `
     <div class="jogo-card skeleton-card">
@@ -84,7 +86,8 @@ async function fetchJogosDeHoje() {
 
 window.carregarJogos = async function () {
     const container = document.getElementById('container-jogos');
-        
+    invalidarCache("jogos");
+
     const jogos = await fetchJogosDeHoje();
     
     // Se não tiver jogo, mostra a mensagem e encerra a função
@@ -232,6 +235,8 @@ window.salvarPalpite = async function(idJogo, dataIso, horario) {
             atualizadoEm: serverTimestamp() 
         }, { merge: true }); 
         
+        invalidarCache("palpites");
+
         btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><polyline points="20 6 9 17 4 12"></polyline></svg> SALVO!`;
         btn.classList.add('sucesso'); 
         
@@ -345,6 +350,8 @@ window.salvarPalpitesExtras = async function() {
             userId: user.uid, campeao: campeao, artilheiro: artilheiro, assistente: assistente, atualizadoEm: new Date().toISOString()
         }, { merge: true });
 
+        invalidarCache("palpitesExtras");
+
         btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><polyline points="20 6 9 17 4 12"/></svg> SALVO!`;
         btn.classList.add('sucesso');
         setTimeout(() => { btn.textContent = "EDITAR PALPITES"; btn.classList.remove('sucesso'); }, 3000);
@@ -425,10 +432,74 @@ window.verEstatisticas = async function(idJogo, timeA, timeB) {
     }
 };
 
+async function carregarPalpitesExtrasGlobal() {
+    const container = document.getElementById('container-extras');
+    if (!container) return;
+    container.innerHTML = skExtrasGrid(4);
+
+    try {
+        const [arrUsers, arrExtras] = await Promise.all([
+            getCollectionCached("usuarios"),
+            getCollectionCached("palpitesExtras")
+        ]);
+
+        const usuarios = {};
+        arrUsers.forEach(d => { usuarios[d.id] = d.apelido || 'Desconhecido'; });
+
+        const extras = arrExtras
+            .filter(d => d.campeao || d.artilheiro || d.assistente)
+            .map(d => ({
+                uid: d.id,
+                apelido: usuarios[d.id] || d.userId || 'Desconhecido',
+                campeao: d.campeao || '',
+                artilheiro: d.artilheiro || '',
+                assistente: d.assistente || ''
+            }));
+
+        if (extras.length === 0) {
+            container.innerHTML = `<div class="empty-state fade-in"><p>Ninguém preencheu os palpites extras ainda.</p></div>`;
+            return;
+        }
+
+        extras.sort((a, b) => a.apelido.localeCompare(b.apelido));
+
+        const svgCup = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`;
+        const svgBoot = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m12 2 2.5 5 5.5.8-4 3.9.9 5.5L12 14.7 7.1 17.2 8 11.7 4 7.8 9.5 7Z"/></svg>`;
+        const svgAssist = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/></svg>`;
+
+        const uidAtual = auth && auth.currentUser ? auth.currentUser.uid : null;
+
+        const cards = extras.map((e, idx) => {
+            const inicial = e.apelido.charAt(0).toUpperCase();
+            const isMe = uidAtual === e.uid;
+            return `
+                <div class="extras-card pop-in ${isMe ? 'is-me' : ''}" style="animation-delay: ${idx * 0.05}s;">
+                    <div class="extras-card-header">
+                        <div class="extras-avatar">${inicial}</div>
+                        <div class="extras-nome">
+                            ${e.apelido}
+                            ${isMe ? `<span class="podium-tag-voce" style="margin-left:6px;">VOCÊ</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="extras-row"><span class="extras-row-icon" style="color:#d97706;">${svgCup}</span><div class="extras-row-text"><span class="extras-row-label">Campeão</span><span class="extras-row-value">${e.campeao || '—'}</span></div></div>
+                    <div class="extras-row"><span class="extras-row-icon" style="color:#3b82f6;">${svgBoot}</span><div class="extras-row-text"><span class="extras-row-label">Artilheiro</span><span class="extras-row-value">${e.artilheiro || '—'}</span></div></div>
+                    <div class="extras-row"><span class="extras-row-icon" style="color:#10b981;">${svgAssist}</span><div class="extras-row-text"><span class="extras-row-label">Assistente</span><span class="extras-row-value">${e.assistente || '—'}</span></div></div>
+                </div>
+            `;
+        }).join('');
+
+        container.innerHTML = `<div class="extras-grid">${cards}</div>`;
+    } catch (e) {
+        console.error("Erro ao carregar palpites extras globais:", e);
+        container.innerHTML = `<div class="empty-state fade-in"><p style="color: var(--danger);">Erro ao carregar palpites extras.</p></div>`;
+    }
+}
+
 window.onload = async () => {
     await sincronizarTempoServer(); // Sincroniza a hora real antes de tudo
     iniciarAuthUI();
     onAuthStateChanged(auth, () => {
         carregarJogos();
+        carregarPalpitesExtrasGlobal();
     });
 };

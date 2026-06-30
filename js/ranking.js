@@ -1,7 +1,8 @@
 import { iniciarAuthUI } from "./auth-ui.js";
-import { db, auth } from "./firebase.js";
-import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { auth } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+import { getCollectionCached } from "./cache.js";
+import { skRanking } from "./skeletons.js";
 
 // Variáveis globais para armazenar os dados e usar no modal
 let listaGlobalUsuarios = [];
@@ -17,41 +18,32 @@ style.innerHTML = `
 document.head.appendChild(style);
 
 async function carregarRanking() {
-    const container = document.getElementById('lista-ranking') || document.querySelector('.ranking-list');
+    const container = document.getElementById('container-ranking') || document.getElementById('lista-ranking') || document.querySelector('.ranking-list');
     if (!container) return;
 
-    container.innerHTML = '<div class="loading-state fade-in"><svg class="spinner" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10"/></svg><span>Calculando posições e destaques...</span></div>';
+    container.innerHTML = skRanking(6);
 
     try {
-        // 1. Busca os Usuários
-        const snapUsuarios = await getDocs(collection(db, "usuarios"));
-        listaGlobalUsuarios = [];
-        snapUsuarios.forEach(doc => {
-            const data = doc.data();
-            listaGlobalUsuarios.push({
-                uid: doc.id,
-                apelido: data.apelido || 'Desconhecido',
-                pontos: data.pontos || 0,
-                cravadas: data.cravadas || 0,
-                parciais: data.parciais || 0,
-                emChamas: false
-            });
-        });
+        // 1, 2, 3: tudo em paralelo, com cache compartilhado
+        const [arrUsuarios, arrJogos, arrPalpites] = await Promise.all([
+            getCollectionCached("usuarios"),
+            getCollectionCached("jogos"),
+            getCollectionCached("palpites")
+        ]);
 
-        // 2. Busca os Jogos
-        const snapJogos = await getDocs(collection(db, "jogos"));
-        listaGlobalJogos = [];
-        let jogosEncerrados = [];
-        snapJogos.forEach(doc => {
-            const j = doc.data();
-            listaGlobalJogos.push({ id: doc.id, ...j });
-            if (j.encerrado) jogosEncerrados.push({ id: doc.id, ...j });
-        });
+        listaGlobalUsuarios = arrUsuarios.map(d => ({
+            uid: d.id,
+            apelido: d.apelido || 'Desconhecido',
+            pontos: d.pontos || 0,
+            cravadas: d.cravadas || 0,
+            parciais: d.parciais || 0,
+            emChamas: false
+        }));
 
-        // 3. Busca todos os palpites
-        const snapPalpites = await getDocs(collection(db, "palpites"));
-        listaGlobalPalpites = [];
-        snapPalpites.forEach(doc => listaGlobalPalpites.push(doc.data()));
+        listaGlobalJogos = arrJogos.slice();
+        const jogosEncerrados = arrJogos.filter(j => j.encerrado);
+
+        listaGlobalPalpites = arrPalpites;
 
         // 4. CÁLCULO DINÂMICO DO "EM CHAMAS"
         listaGlobalUsuarios.forEach(u => {
@@ -96,32 +88,63 @@ async function carregarRanking() {
         const maxPosicao = listaGlobalUsuarios.length > 0 ? listaGlobalUsuarios[listaGlobalUsuarios.length - 1].posicao : -1;
         const ptsLider = listaGlobalUsuarios.length > 0 ? listaGlobalUsuarios[0].pontos : 0;
 
-        let html = '';
         const svgMedalha = `<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>`;
         const svgFogo = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
         const svgLanterna = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8l1 4H7l1-4z"/><path d="M7 6v12h10V6"/><path d="M8 18h8v2H8z"/><line x1="12" y1="6" x2="12" y2="18"/></svg>`;
 
-        listaGlobalUsuarios.forEach((u, index) => {
+        // ===== PÓDIO TOP 3 =====
+        const top3 = listaGlobalUsuarios.filter(u => u.posicao <= 3).slice(0, 3);
+        const restantes = listaGlobalUsuarios.filter(u => u.posicao > 3);
+
+        const medalSvgInline = (fill, stroke) =>
+            `<svg width="18" height="18" viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svgMedalha}</svg>`;
+
+        let podiumHtml = '';
+        if (top3.length > 0) {
+            // ordem visual: 2, 1, 3
+            const ordemVisual = [top3[1], top3[0], top3[2]];
+            const classes = ['p2', 'p1', 'p3'];
+            const medals = [
+                medalSvgInline('#f3f4f6', '#9ca3af'),
+                medalSvgInline('#fef08a', '#ca8a04'),
+                medalSvgInline('#fed7aa', '#c2410c')
+            ];
+            podiumHtml = `
+                <div class="retro-podium" style="max-width: 600px; margin: 0 auto;">
+                    ${ordemVisual.map((u, i) => {
+                        if (!u) return `<div></div>`;
+                        const isCurrentUser = auth.currentUser && auth.currentUser.uid === u.uid;
+                        const inicial = u.apelido.charAt(0).toUpperCase();
+                        return `
+                            <div class="retro-podium-spot ${classes[i]} ${isCurrentUser ? 'is-me' : ''} ${u.emChamas ? 'em-chamas' : ''}">
+                                <div class="medal">${medals[i]}</div>
+                                <div class="av">${inicial}</div>
+                                <div class="nome">${u.apelido}${isCurrentUser ? ` <span class="podium-tag-voce">VOCÊ</span>` : ''}</div>
+                                <div class="pts">${u.pontos} pts</div>
+                                <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:center; margin-top:4px;">
+                                    <span class="badge-clicavel" style="font-size:0.7rem; color:var(--muted);" onclick="abrirDetalhesRanking('${u.uid}', 'cravadas')">${u.cravadas} crav.</span>
+                                    <span style="font-size:0.7rem; color:var(--muted);">•</span>
+                                    <span class="badge-clicavel" style="font-size:0.7rem; color:var(--muted);" onclick="abrirDetalhesRanking('${u.uid}', 'parciais')">${u.parciais} parc.</span>
+                                </div>
+                                ${u.emChamas ? `<span class="chamas-tag" style="margin-top:6px;">${svgFogo} Em Chamas</span>` : ''}
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        // ===== LISTA RESTANTE (a partir da 4ª posição) =====
+        let listaHtml = '';
+        restantes.forEach((u, index) => {
             const isCurrentUser = auth.currentUser && auth.currentUser.uid === u.uid;
             const isLanterna = (u.posicao === maxPosicao && listaGlobalUsuarios.length > 1 && u.pontos < ptsLider);
 
-            let podiumClass = '';
-            let medalhaOuPos = `<span style="font-size: 1.2rem; font-weight: bold; color: var(--muted);">${u.posicao}º</span>`;
+            const medalhaOuPos = `<span style="font-size: 1.2rem; font-weight: bold; color: var(--muted);">${u.posicao}º</span>`;
 
-            if (u.posicao === 1) {
-                podiumClass = 'ouro';
-                medalhaOuPos = `<svg width="28" height="28" viewBox="0 0 24 24" fill="#fef08a" stroke="#ca8a04" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svgMedalha}</svg>`;
-            } else if (u.posicao === 2) {
-                podiumClass = 'prata';
-                medalhaOuPos = `<svg width="28" height="28" viewBox="0 0 24 24" fill="#f3f4f6" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svgMedalha}</svg>`;
-            } else if (u.posicao === 3) {
-                podiumClass = 'bronze';
-                medalhaOuPos = `<svg width="28" height="28" viewBox="0 0 24 24" fill="#fed7aa" stroke="#c2410c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svgMedalha}</svg>`;
-            }
-
-            let rowClass = `ranking-item fade-in ${podiumClass}`;
+            let rowClass = `ranking-item fade-in`;
             if (isCurrentUser) rowClass += ' is-me';
-            
+
             let badgeHtml = '';
             if (isLanterna) {
                 rowClass += ' lanterna';
@@ -137,17 +160,17 @@ async function carregarRanking() {
 
             const inicial = u.apelido.charAt(0).toUpperCase();
 
-            html += `
+            listaHtml += `
                 <div class="${rowClass}" style="animation-delay: ${index * 0.04}s;">
                     <div class="posicao-badge" style="display: flex; justify-content: center;">${medalhaOuPos}</div>
                     <div class="avatar-pequeno">${inicial}</div>
                     <div class="ranking-info">
                         <h3 class="ranking-nome">
-                            ${u.apelido} 
+                            ${u.apelido}
                             ${badgeHtml}
                         </h3>
                         <span style="font-size: 0.8rem; color: var(--muted); font-weight: 500;">
-                            <span class="badge-clicavel" onclick="abrirDetalhesRanking('${u.uid}', 'cravadas')">${u.cravadas} cravadas</span> | 
+                            <span class="badge-clicavel" onclick="abrirDetalhesRanking('${u.uid}', 'cravadas')">${u.cravadas} cravadas</span> |
                             <span class="badge-clicavel" onclick="abrirDetalhesRanking('${u.uid}', 'parciais')">${u.parciais} parciais</span>
                         </span>
                     </div>
@@ -156,7 +179,11 @@ async function carregarRanking() {
             `;
         });
 
-        container.innerHTML = `<div class="ranking-list" style="width: 100%; max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px;">${html}</div>`;
+        const listaWrap = listaHtml
+            ? `<div class="ranking-list" style="width: 100%; max-width: 600px; margin: 16px auto 0; display: flex; flex-direction: column; gap: 12px;">${listaHtml}</div>`
+            : '';
+
+        container.innerHTML = `${podiumHtml}${listaWrap}`;
 
         // Cria o container do modal no body se não existir
         if (!document.getElementById('modal-detalhes-ranking')) {

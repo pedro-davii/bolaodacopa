@@ -1365,6 +1365,811 @@ body.dark-mode .chk-label:hover { background: rgba(255,255,255,0.05); }
 }
 
 /* =========================================
+   RETROSPECTIVA
+========================================= */
+.retro-wrap {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* HERO com banner */
+.retro-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 24px;
+    padding: 28px 24px;
+    background:
+        radial-gradient(circle at 20% 0%, rgba(59,130,246,0.25), transparent 55%),
+        radial-gradient(circle at 90% 100%, rgba(217,70,239,0.22), transparent 55%),
+        linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    color: #f8fafc;
+    box-shadow: 0 18px 48px rgba(15,23,42,0.22), 0 4px 12px rgba(15,23,42,0.12);
+    isolation: isolate;
+}
+
+.retro-hero::before {
+    content: '';
+    position: absolute;
+    inset: -50%;
+    background: conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.06) 60deg, transparent 120deg, transparent 360deg);
+    animation: retroSpin 14s linear infinite;
+    z-index: 0;
+}
+
+.retro-hero > * { position: relative; z-index: 1; }
+
+.retro-hero-titulo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.6rem;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    margin: 0 0 4px;
+    background: linear-gradient(90deg, #fff 0%, #c7d2fe 50%, #fff 100%);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: retroShimmer 4s ease-in-out infinite;
+}
+
+.retro-hero-sub {
+    font-size: 0.85rem;
+    color: rgba(248,250,252,0.7);
+    margin: 0 0 18px;
+    font-weight: 500;
+}
+
+.retro-hero-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.retro-hero-stat {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    backdrop-filter: blur(8px);
+    transition: transform var(--dur-normal) var(--ease-spring), background var(--dur-normal) var(--ease-in-out);
+}
+.retro-hero-stat:hover { transform: translateY(-3px); background: rgba(255,255,255,0.1); }
+
+.retro-hero-stat .v {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    line-height: 1;
+    color: #fff;
+    letter-spacing: 0.03em;
+}
+.retro-hero-stat .l {
+    font-size: 0.62rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(248,250,252,0.65);
+}
+
+@media (max-width: 520px) {
+    .retro-hero-stats { grid-template-columns: repeat(2, 1fr); }
+    .retro-hero-titulo { font-size: 2.1rem; }
+}
+
+/* PÓDIO */
+.retro-podium {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    gap: 10px;
+    align-items: end;
+    padding: 8px 4px 0;
+}
+
+.retro-podium-spot {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px 10px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    position: relative;
+    transition: transform var(--dur-normal) var(--ease-spring), box-shadow var(--dur-normal);
+}
+.retro-podium-spot:hover { transform: translateY(-4px); box-shadow: 0 10px 24px rgba(0,0,0,0.08); }
+
+.retro-podium-spot .av {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+}
+.retro-podium-spot .nome { font-weight: 800; font-size: 0.92rem; color: var(--text); }
+.retro-podium-spot .pts {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.05em;
+}
+.retro-podium-spot .medal {
+    position: absolute;
+    top: -10px;
+    right: -6px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+}
+
+.retro-podium-spot.p1 { transform: translateY(-12px); border-color: #fbbf24; background: linear-gradient(180deg, rgba(251,191,36,0.12), transparent 70%), var(--surface); }
+.retro-podium-spot.p1 .av { background: rgba(251,191,36,0.2); color: #d97706; border: 2px solid #fbbf24; }
+.retro-podium-spot.p1 .pts { color: #d97706; }
+.retro-podium-spot.p1::after { animation: retroFloat 3s ease-in-out infinite; }
+
+.retro-podium-spot.p2 .av { background: rgba(156,163,175,0.18); color: #4b5563; border: 2px solid #9ca3af; }
+.retro-podium-spot.p2 .pts { color: #6b7280; }
+
+.retro-podium-spot.p3 .av { background: rgba(217,119,6,0.18); color: #92400e; border: 2px solid #cd7f32; }
+.retro-podium-spot.p3 .pts { color: #b45309; }
+
+/* CARD GENÉRICO */
+.retro-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 18px 18px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(20px);
+    animation: fadeRise var(--dur-slow) var(--ease-out) forwards;
+    transition: transform var(--dur-normal) var(--ease-out),
+                border-color var(--dur-normal) var(--ease-in-out),
+                box-shadow var(--dur-normal) var(--ease-in-out);
+}
+.retro-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+}
+
+.retro-card-fx {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--dur-normal) var(--ease-in-out);
+    overflow: hidden;
+    border-radius: inherit;
+}
+.retro-card:hover .retro-card-fx { opacity: 1; }
+
+.retro-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.retro-card-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: var(--accent-light);
+    color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+.retro-card-icon svg { width: 18px; height: 18px; }
+.retro-card-titulo {
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+
+.retro-grafico-wrap {
+    position: relative;
+    height: 320px;
+    margin-top: 4px;
+}
+
+/* EXTREMOS (maior/menor) */
+.retro-extremo-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--surface2);
+    border: 1px solid transparent;
+    transition: transform var(--dur-fast) var(--ease-spring), border-color var(--dur-normal);
+}
+.retro-extremo-row + .retro-extremo-row { margin-top: 8px; }
+.retro-extremo-row:hover { transform: translateX(4px); }
+
+.retro-extremo-row.max { border-color: rgba(16,185,129,0.3); background: rgba(16,185,129,0.06); }
+.retro-extremo-row.min { border-color: rgba(239,68,68,0.25); background: rgba(239,68,68,0.05); }
+
+.retro-extremo-lado { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1; }
+.retro-extremo-nomes {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.retro-extremo-nome {
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+    word-break: break-word;
+}
+.retro-extremo-valor {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    flex-shrink: 0;
+    margin-left: 8px;
+}
+.retro-extremo-row.max .retro-extremo-valor { color: var(--success); }
+.retro-extremo-row.min .retro-extremo-valor { color: var(--danger); }
+
+/* CURIOSIDADES grid */
+.retro-curiosidades {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.retro-curio {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    animation: fadeRise var(--dur-slow) var(--ease-out) forwards;
+    transition: transform var(--dur-normal) var(--ease-out),
+                border-color var(--dur-normal) var(--ease-in-out),
+                box-shadow var(--dur-normal) var(--ease-in-out);
+}
+.retro-curio:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+    border-color: var(--accent);
+}
+
+.retro-curio-fx {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--dur-normal) var(--ease-in-out);
+    overflow: hidden;
+    border-radius: inherit;
+}
+.retro-curio:hover .retro-curio-fx { opacity: 1; }
+
+/* =========================================
+   ANIMAÇÕES TEMÁTICAS POR CARD (HOVER)
+========================================= */
+
+/* === FIRE: maior streak ===================== */
+.theme-fire:hover {
+    border-color: rgba(234, 88, 12, 0.55);
+    background: linear-gradient(180deg, rgba(234,88,12,0.06), transparent 70%), var(--surface);
+}
+.theme-fire:hover .retro-curio-icon {
+    background: linear-gradient(180deg, #dc2626, #ea580c, #facc15);
+    color: #fff;
+    animation: retroShake 0.18s ease-in-out infinite;
+}
+.theme-fire:hover .retro-curio-valor {
+    background: linear-gradient(180deg, #dc2626, #ea580c, #facc15, #ea580c, #dc2626);
+    background-size: 100% 300%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: fireGradient 1.2s ease-in-out infinite;
+}
+.fx-fire .flame {
+    position: absolute;
+    bottom: -10px;
+    width: 12px; height: 18px;
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    background: radial-gradient(circle at 50% 70%, #facc15, #ea580c 60%, transparent 75%);
+    filter: blur(2px);
+    opacity: 0.8;
+}
+.fx-fire .f1 { left: 18%; animation: fireRise 1.1s ease-in infinite; }
+.fx-fire .f2 { left: 50%; animation: fireRise 1.4s ease-in 0.2s infinite; }
+.fx-fire .f3 { left: 78%; animation: fireRise 1.0s ease-in 0.4s infinite; }
+
+/* === ROCKET: recorde de rodada ============== */
+.theme-rocket:hover .retro-curio-icon {
+    color: var(--accent);
+    animation: rocketLaunch 1.1s ease-in-out infinite;
+}
+.fx-rocket .trail {
+    position: absolute;
+    left: 22px; top: 50%;
+    width: 60px; height: 3px;
+    background: linear-gradient(90deg, transparent, rgba(59,130,246,0.7), transparent);
+    border-radius: 4px;
+    transform-origin: left center;
+    animation: rocketTrail 1.1s ease-out infinite;
+}
+
+/* === FLAME (dia mais cravado): faíscas ====== */
+.theme-flame:hover .retro-curio-icon {
+    color: #ea580c;
+    background: rgba(234,88,12,0.15);
+    animation: retroFlicker 0.6s ease-in-out infinite alternate;
+}
+.fx-spark .sp {
+    position: absolute;
+    width: 4px; height: 4px;
+    background: #facc15;
+    border-radius: 50%;
+    box-shadow: 0 0 6px #f97316;
+    opacity: 0;
+}
+.fx-spark .s1 { left: 25%; top: 30%; animation: sparkFloat 1.4s ease-out infinite; }
+.fx-spark .s2 { left: 60%; top: 50%; animation: sparkFloat 1.6s ease-out 0.3s infinite; }
+.fx-spark .s3 { left: 80%; top: 35%; animation: sparkFloat 1.2s ease-out 0.6s infinite; }
+
+/* === TARGET (placar mais palpitado) ========= */
+.theme-target:hover .retro-curio-icon {
+    color: var(--danger);
+    animation: targetSpin 1.6s linear infinite;
+}
+.fx-target .ring {
+    position: absolute;
+    top: 24px; left: 24px;
+    width: 36px; height: 36px;
+    border: 2px solid rgba(239,68,68,0.5);
+    border-radius: 50%;
+    animation: ringExpand 1.4s ease-out infinite;
+}
+.fx-target .r2 { animation-delay: 0.7s; }
+
+/* === ZAP (palpite mais ousado) — raio riscando ========= */
+.theme-zap:hover {
+    border-color: rgba(234,179,8,0.6);
+    background: linear-gradient(180deg, rgba(234,179,8,0.05), transparent 70%), var(--surface);
+}
+.theme-zap:hover .retro-curio-icon {
+    color: #eab308;
+    background: rgba(234,179,8,0.18);
+    animation: zapJolt 1.8s ease-in-out infinite;
+}
+.theme-zap:hover .retro-curio-valor {
+    color: #ca8a04;
+    animation: zapPulse 1.8s ease-in-out infinite;
+}
+.fx-zap .bolt {
+    position: absolute;
+    top: 18%;
+    left: 35%;
+    width: 3px;
+    height: 70%;
+    background: linear-gradient(180deg, transparent, #fde047 20%, #fff 50%, #facc15 80%, transparent);
+    filter: drop-shadow(0 0 6px rgba(250,204,21,0.9));
+    transform-origin: top center;
+    transform: rotate(18deg) scaleY(0);
+    clip-path: polygon(20% 0, 80% 0, 55% 45%, 95% 45%, 30% 100%, 60% 55%, 5% 55%);
+    animation: zapStrike 1.8s ease-out infinite;
+}
+.fx-zap .flash {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 40%, rgba(253,224,71,0.35), transparent 55%);
+    opacity: 0;
+    animation: zapFlashOnce 1.8s ease-out infinite;
+}
+
+/* === SMILE (jogo mais fácil) ================ */
+.theme-smile:hover {
+    border-color: rgba(16,185,129,0.5);
+    background: linear-gradient(180deg, rgba(16,185,129,0.05), transparent 70%), var(--surface);
+}
+.theme-smile:hover .retro-curio-icon {
+    color: var(--success);
+    background: rgba(16,185,129,0.15);
+    animation: smileWiggle 0.9s ease-in-out infinite;
+}
+
+/* === SNOW (jogo mais difícil) =============== */
+.theme-snow:hover {
+    border-color: rgba(56,189,248,0.5);
+    background: linear-gradient(180deg, rgba(56,189,248,0.06), transparent 70%), var(--surface);
+}
+.theme-snow:hover .retro-curio-icon {
+    color: #0284c7;
+    background: rgba(56,189,248,0.15);
+    animation: retroSpin 4s linear infinite;
+}
+.fx-snow .flake {
+    position: absolute;
+    top: -12px;
+    width: 6px; height: 6px;
+    background: #e0f2fe;
+    border-radius: 50%;
+    box-shadow: 0 0 4px rgba(186,230,253,0.9);
+}
+.fx-snow .fk1 { left: 20%; animation: snowFall 2.4s linear infinite; }
+.fx-snow .fk2 { left: 55%; animation: snowFall 3.2s linear 0.8s infinite; }
+.fx-snow .fk3 { left: 80%; animation: snowFall 2.8s linear 1.4s infinite; }
+
+/* === HANDSHAKE (empate) ===================== */
+.theme-handshake:hover .retro-curio-icon {
+    animation: handshakeShake 0.55s ease-in-out infinite;
+}
+
+/* === CHECK (acertos parciais curio) ========= */
+.theme-check:hover .retro-curio-icon {
+    color: var(--success);
+    background: rgba(16,185,129,0.15);
+    animation: checkPop 0.7s ease-in-out infinite;
+}
+
+/* === BULLSEYE (Cravadas) — dardo no alvo ==== */
+.theme-bullseye:hover {
+    border-color: rgba(239,68,68,0.5);
+}
+.theme-bullseye:hover .retro-card-icon {
+    color: var(--danger);
+    background: rgba(239,68,68,0.12);
+    animation: targetSpin 2s linear infinite;
+}
+.fx-bullseye .dart {
+    position: absolute;
+    top: 32px; right: 24px;
+    width: 28px; height: 3px;
+    background: linear-gradient(90deg, transparent 0%, #6b7280 30%, #374151 80%, var(--danger) 100%);
+    border-radius: 2px;
+    transform-origin: right center;
+    animation: dartThrow 1.6s cubic-bezier(0.5, 0, 0.7, 1) infinite;
+}
+.fx-bullseye .bull-ring {
+    position: absolute;
+    top: 24px; right: 26px;
+    width: 20px; height: 20px;
+    border: 2px solid rgba(239,68,68,0.55);
+    border-radius: 50%;
+    animation: ringExpand 1.6s ease-out infinite;
+    animation-delay: 0.9s;
+    opacity: 0;
+}
+.fx-bullseye .br2 { animation-delay: 1.2s; }
+
+/* === STAR (Cravadas únicas) — estrela girando + faíscas */
+.theme-star:hover .retro-card-icon {
+    color: #ca8a04;
+    background: rgba(234,179,8,0.18);
+    animation: retroSpin 2.4s linear infinite;
+}
+.fx-star .star-spark {
+    position: absolute;
+    width: 6px; height: 6px;
+    background: #facc15;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #fde047;
+    opacity: 0;
+}
+.fx-star .sp1 { top: 20%; left: 30%; animation: sparkleStar 1.4s ease-out infinite; }
+.fx-star .sp2 { top: 30%; left: 75%; animation: sparkleStar 1.8s ease-out 0.3s infinite; }
+.fx-star .sp3 { top: 65%; left: 25%; animation: sparkleStar 1.6s ease-out 0.6s infinite; }
+.fx-star .sp4 { top: 55%; left: 80%; animation: sparkleStar 1.5s ease-out 0.9s infinite; }
+
+/* === CHECK CARD (Acertos parciais destaque) = */
+.theme-check-card:hover .retro-card-icon {
+    color: var(--success);
+    background: rgba(16,185,129,0.15);
+    animation: checkPop 0.7s ease-in-out infinite;
+}
+.fx-check-card {
+    background: linear-gradient(135deg, transparent 0%, rgba(16,185,129,0.08) 50%, transparent 100%);
+    background-size: 200% 200%;
+    animation: gradSlide 1.6s ease-in-out infinite;
+}
+
+/* === BALL (Média de gols) — bola quicando =========== */
+.theme-ball:hover .retro-card-icon {
+    color: var(--accent);
+    animation: ballBob 0.9s ease-in-out infinite;
+}
+.fx-ball {
+    background: radial-gradient(circle at 50% 100%, rgba(59,130,246,0.08), transparent 60%);
+}
+
+/* === CHART (Liderança por dia) — linha subindo === */
+.theme-chart:hover .retro-card-icon {
+    animation: retroIconBob 0.9s ease-in-out infinite;
+}
+.fx-chart {
+    background:
+        linear-gradient(180deg, transparent 78%, rgba(59,130,246,0.18) 78%, transparent 79%),
+        linear-gradient(180deg, transparent 60%, rgba(59,130,246,0.1) 60%, transparent 61%);
+    background-size: 100% 100%;
+    animation: chartGrid 2.2s linear infinite;
+}
+
+/* =========================================
+   KEYFRAMES TEMÁTICOS
+========================================= */
+@keyframes fireRise {
+    0%   { transform: translateY(0) scale(1); opacity: 0; }
+    20%  { opacity: 0.9; }
+    100% { transform: translateY(-90px) scale(0.4); opacity: 0; }
+}
+@keyframes fireGradient {
+    0%, 100% { background-position: 0% 0%; }
+    50%      { background-position: 0% 100%; }
+}
+@keyframes retroShake {
+    0%, 100% { transform: translate(0, 0); }
+    25%      { transform: translate(-1px, 1px); }
+    50%      { transform: translate(1px, -1px); }
+    75%      { transform: translate(-1px, -1px); }
+}
+@keyframes rocketLaunch {
+    0%   { transform: translate(0, 0) rotate(-15deg); }
+    50%  { transform: translate(6px, -8px) rotate(-25deg); }
+    100% { transform: translate(0, 0) rotate(-15deg); }
+}
+@keyframes rocketTrail {
+    0%   { transform: scaleX(0); opacity: 0; }
+    40%  { transform: scaleX(1); opacity: 1; }
+    100% { transform: scaleX(1); opacity: 0; }
+}
+@keyframes retroFlicker {
+    0%   { transform: scale(1);    filter: brightness(1); }
+    100% { transform: scale(1.08); filter: brightness(1.25); }
+}
+@keyframes sparkFloat {
+    0%   { transform: translateY(0)    scale(0.6); opacity: 0; }
+    40%  { opacity: 1; }
+    100% { transform: translateY(-30px) scale(0.2); opacity: 0; }
+}
+@keyframes targetSpin {
+    to { transform: rotate(360deg); }
+}
+@keyframes ringExpand {
+    0%   { transform: scale(0.4); opacity: 0.9; }
+    100% { transform: scale(2.4); opacity: 0; }
+}
+@keyframes zapStrike {
+    0%, 100% { transform: rotate(18deg)  scaleY(0); opacity: 0; }
+    8%       { transform: rotate(18deg)  scaleY(1); opacity: 1; }
+    14%      { transform: rotate(18deg)  scaleY(1); opacity: 0.3; }
+    18%      { transform: rotate(18deg)  scaleY(1); opacity: 1; }
+    30%      { transform: rotate(18deg)  scaleY(1); opacity: 0; }
+    60%      { transform: rotate(-12deg) scaleY(0); opacity: 0; }
+    66%      { transform: rotate(-12deg) scaleY(1); opacity: 1; }
+    78%      { transform: rotate(-12deg) scaleY(1); opacity: 0; }
+}
+@keyframes zapFlashOnce {
+    0%, 100% { opacity: 0; }
+    8%       { opacity: 1; }
+    18%      { opacity: 0.5; }
+    25%      { opacity: 0; }
+    66%      { opacity: 0.8; }
+    74%      { opacity: 0; }
+}
+@keyframes zapJolt {
+    0%, 100% { transform: translate(0, 0)    rotate(0deg); }
+    8%       { transform: translate(2px, -1px) rotate(-4deg); }
+    14%      { transform: translate(-1px, 1px) rotate(3deg); }
+    20%      { transform: translate(0, 0)    rotate(0deg); }
+    66%      { transform: translate(-2px, 1px) rotate(4deg); }
+    72%      { transform: translate(0, 0)    rotate(0deg); }
+}
+@keyframes zapPulse {
+    0%, 100% { text-shadow: 0 0 0    rgba(234,179,8,0); }
+    10%      { text-shadow: 0 0 14px rgba(253,224,71,0.85); }
+    25%      { text-shadow: 0 0 0    rgba(234,179,8,0); }
+    66%      { text-shadow: 0 0 14px rgba(253,224,71,0.85); }
+    80%      { text-shadow: 0 0 0    rgba(234,179,8,0); }
+}
+@keyframes smileWiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25%      { transform: rotate(-8deg); }
+    75%      { transform: rotate(8deg); }
+}
+@keyframes snowFall {
+    0%   { transform: translateY(0)    rotate(0deg);   opacity: 0; }
+    20%  { opacity: 1; }
+    100% { transform: translateY(120px) rotate(360deg); opacity: 0; }
+}
+@keyframes handshakeShake {
+    0%, 100% { transform: translateX(0); }
+    25%      { transform: translateX(-3px); }
+    75%      { transform: translateX(3px); }
+}
+@keyframes checkPop {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.15); }
+}
+@keyframes dartThrow {
+    0%   { transform: translateX(40px) scaleX(0.4); opacity: 0; }
+    30%  { opacity: 1; }
+    70%  { transform: translateX(0)    scaleX(1);   opacity: 1; }
+    80%  { transform: translateX(-2px) scaleX(1); }
+    100% { transform: translateX(0)    scaleX(1);   opacity: 0; }
+}
+@keyframes sparkleStar {
+    0%   { transform: scale(0); opacity: 0; }
+    40%  { transform: scale(1.4); opacity: 1; }
+    100% { transform: scale(0); opacity: 0; }
+}
+@keyframes gradSlide {
+    0%   { background-position: 0% 0%; }
+    100% { background-position: 200% 200%; }
+}
+@keyframes ballBob {
+    0%, 100% { transform: translateY(0)     rotate(0deg); }
+    50%      { transform: translateY(-5px)  rotate(180deg); }
+}
+@keyframes chartGrid {
+    0%   { background-position: 0 0,   0 0; }
+    100% { background-position: 40px 0, 60px 0; }
+}
+
+.retro-podium-spot .medal svg { display: block; }
+
+.retro-curio-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--accent-light);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.retro-ranking-restante {
+    width: 100%;
+    max-width: 600px;
+    margin: 4px auto 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.retro-curio-icon svg { width: 18px; height: 18px; }
+.retro-curio-label {
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+}
+.retro-curio-valor {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    line-height: 1.1;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+}
+.retro-curio-sub { font-size: 0.78rem; color: var(--muted); }
+
+/* SEÇÃO TÍTULO */
+.retro-section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    color: var(--text);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 8px 4px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.retro-section-title::before {
+    content: '';
+    width: 4px; height: 18px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, var(--accent), #8b5cf6);
+}
+
+.retro-section-subtitle {
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    text-align: center;
+    margin: 0 0 4px;
+}
+
+/* DARK MODE */
+body.dark-mode .retro-hero {
+    background:
+        radial-gradient(circle at 20% 0%, rgba(99,102,241,0.32), transparent 55%),
+        radial-gradient(circle at 90% 100%, rgba(217,70,239,0.25), transparent 55%),
+        linear-gradient(135deg, #1e293b 0%, #020617 100%);
+}
+
+/* ANIMAÇÕES RETRO */
+@keyframes retroSpin { to { transform: rotate(360deg); } }
+@keyframes retroShimmer {
+    0%, 100% { background-position: 200% 50%; }
+    50% { background-position: 0% 50%; }
+}
+@keyframes retroFloat {
+    0%, 100% { box-shadow: 0 4px 12px rgba(0,0,0,0.04); }
+    50% { box-shadow: 0 12px 30px rgba(251,191,36,0.25); }
+}
+@keyframes retroPop {
+    0% { opacity: 0; transform: scale(0.85); }
+    60% { transform: scale(1.04); }
+    100% { opacity: 1; transform: scale(1); }
+}
+@keyframes retroIconBob {
+    0%, 100% { transform: translateY(0)   rotate(0deg); }
+    50%      { transform: translateY(-4px) rotate(-6deg); }
+}
+
+.retro-podium-spot { opacity: 0; animation: retroPop var(--dur-slow) var(--ease-spring) forwards; }
+.retro-podium-spot.p1 { animation-delay: 0.25s; }
+.retro-podium-spot.p2 { animation-delay: 0.1s; }
+.retro-podium-spot.p3 { animation-delay: 0.4s; }
+
+/* Stagger das cards/curiosidades */
+.retro-card:nth-of-type(1) { animation-delay: 0.05s; }
+.retro-card:nth-of-type(2) { animation-delay: 0.12s; }
+.retro-card:nth-of-type(3) { animation-delay: 0.18s; }
+.retro-card:nth-of-type(4) { animation-delay: 0.24s; }
+.retro-card:nth-of-type(5) { animation-delay: 0.30s; }
+.retro-card:nth-of-type(6) { animation-delay: 0.36s; }
+.retro-card:nth-of-type(7) { animation-delay: 0.42s; }
+.retro-card:nth-of-type(n+8) { animation-delay: 0.48s; }
+
+.retro-curio { opacity: 0; animation: fadeRise var(--dur-slow) var(--ease-out) forwards; }
+.retro-curio:nth-child(1) { animation-delay: 0.05s; }
+.retro-curio:nth-child(2) { animation-delay: 0.10s; }
+.retro-curio:nth-child(3) { animation-delay: 0.15s; }
+.retro-curio:nth-child(4) { animation-delay: 0.20s; }
+.retro-curio:nth-child(5) { animation-delay: 0.25s; }
+.retro-curio:nth-child(6) { animation-delay: 0.30s; }
+.retro-curio:nth-child(7) { animation-delay: 0.35s; }
+.retro-curio:nth-child(8) { animation-delay: 0.40s; }
+.retro-curio:nth-child(9) { animation-delay: 0.45s; }
+
+/* Hover animations respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .retro-card *,
+    .retro-curio *,
+    .retro-card-fx *,
+    .retro-curio-fx * {
+        animation: none !important;
+    }
+    .retro-card-fx,
+    .retro-curio-fx { display: none !important; }
+}
+
+/* =========================================
    SANFONA DE FILTROS (ACCORDION)
 ========================================= */
 details.accordion-filtros {
@@ -1404,4 +2209,205 @@ details[open].accordion-filtros summary::after {
     display: flex;
     flex-direction: column;
     gap: 16px;
+}
+
+/* Refresh flutuante (sem header de seção) */
+.refresh-floating {
+    position: fixed;
+    top: 84px;
+    right: 16px;
+    z-index: 40;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+body.dark-mode .refresh-floating { background: rgba(30,41,59,0.7); }
+
+/* =========================================
+   PALPITES EXTRAS GLOBAIS (HOME)
+========================================= */
+.extras-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+    width: 100%;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.extras-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    position: relative;
+    overflow: hidden;
+    transition: transform var(--dur-normal) var(--ease-out),
+                border-color var(--dur-normal) var(--ease-in-out),
+                box-shadow var(--dur-normal) var(--ease-in-out);
+}
+.extras-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -60%;
+    width: 50%; height: 100%;
+    background: linear-gradient(110deg, transparent, rgba(59,130,246,0.10), transparent);
+    transition: transform 0.6s var(--ease-out);
+}
+.extras-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent);
+    box-shadow: 0 14px 30px rgba(0,0,0,0.08);
+}
+.extras-card:hover::before {
+    transform: translateX(280%);
+}
+.extras-card.is-me {
+    border-color: var(--accent);
+    background: linear-gradient(180deg, var(--accent-light), transparent 70%), var(--surface);
+}
+
+.extras-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--border);
+}
+.extras-avatar {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: var(--accent-light);
+    color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+    transition: transform var(--dur-normal) var(--ease-spring);
+}
+.extras-card:hover .extras-avatar { transform: scale(1.08) rotate(-6deg); }
+
+.extras-nome {
+    font-weight: 800;
+    color: var(--text);
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    word-break: break-word;
+}
+
+.extras-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.extras-row-icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: transform var(--dur-fast) var(--ease-spring);
+}
+.extras-row-icon svg { width: 16px; height: 16px; }
+.extras-card:hover .extras-row-icon { transform: rotate(-8deg); }
+
+.extras-row-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.extras-row-label {
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+.extras-row-value {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+    word-break: break-word;
+}
+
+/* =========================================
+   TAG "VOCÊ"
+========================================= */
+.podium-tag-voce {
+    font-size: 0.6rem;
+    font-weight: 900;
+    background: var(--text);
+    color: var(--surface);
+    padding: 3px 7px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+/* =========================================
+   ANIMAÇÕES GLOBAIS MELHORADAS
+========================================= */
+@keyframes popIn {
+    0%   { opacity: 0; transform: translateY(20px) scale(0.92); }
+    60%  { opacity: 1; transform: translateY(-3px) scale(1.02); }
+    100% { opacity: 1; transform: translateY(0)    scale(1); }
+}
+.pop-in {
+    opacity: 0;
+    animation: popIn 0.55s var(--ease-spring) forwards;
+}
+
+@keyframes slideInLeft {
+    from { opacity: 0; transform: translateX(-24px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+.slide-in-left { opacity: 0; animation: slideInLeft var(--dur-slow) var(--ease-out) forwards; }
+
+@keyframes slideInRight {
+    from { opacity: 0; transform: translateX(24px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+.slide-in-right { opacity: 0; animation: slideInRight var(--dur-slow) var(--ease-out) forwards; }
+
+/* Hover lift global em cards genéricos */
+.jogo-card { will-change: transform; contain: layout style; }
+.jogo-card:hover { transform: translateY(-3px) scale(1.005); }
+.ranking-item, .extras-card, .retro-card, .retro-curio { contain: layout style; }
+
+/* Header e nav com leve scale ao tocar */
+.perfil-row:active { transform: scale(0.95); }
+
+/* Section titles: gradient sweep animation on hover */
+.section-title { background-size: 200% 100%; transition: background-position 0.6s; }
+.section-title:hover { background-position: 100% 0; }
+
+/* Botões pulsam ao foco */
+.btn-primary:focus-visible,
+.btn-salvar:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-light), 0 4px 14px rgba(59,130,246,0.3);
+}
+
+/* Itens do ranking: glow leve ao hover */
+.ranking-item { will-change: transform; }
+.ranking-item:hover {
+    transform: translateY(-3px) translateX(2px);
+    border-color: rgba(59,130,246,0.35);
+}
+
+/* Pódio: aplica popIn estendido (substitui retroPop padrão) */
+.retro-podium-spot { animation: popIn 0.7s var(--ease-spring) forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+    .pop-in, .slide-in-left, .slide-in-right, .retro-podium-spot {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+    .extras-card:hover, .ranking-item:hover, .jogo-card:hover { transform: none !important; }
 }
